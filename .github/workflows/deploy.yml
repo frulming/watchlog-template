@@ -1,0 +1,55 @@
+name: Deploy dashboard
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Let a running deploy finish; a newer one waits its turn instead of colliding.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # When called after an entry is saved, grab the commit that was just pushed.
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Build site
+        run: |
+          mkdir -p _site/data
+          cp index.html _site/
+          cp manifest.webmanifest sw.js return-tapes.gif icon-*.png apple-touch-icon.png favicon.ico favicon-*.png _site/ 2>/dev/null || true
+          cp data/*.csv _site/data/
+          cp data/*.json _site/data/ 2>/dev/null || true   # settings.json, details.json
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  # Separate job, so the site package is fully registered before it's published.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    # One publish at a time, also when a save or the Jellyfin job starts the deploy (the setting above
+    # doesn't always carry over to those); a newer one waits instead of failing.
+    concurrency:
+      group: pages-publish
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
