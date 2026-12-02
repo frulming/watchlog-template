@@ -1,0 +1,119 @@
+# WatchLog
+
+A log of the movies and TV seasons you watch, with a dashboard on GitHub Pages: posters, stats by year, a To Watch list
+that shows where each title is streaming, suggestions, what's new on your services, and a monthly recap by email.
+Everything lives in your own GitHub repo; nobody else's data is mixed in.
+
+Your dashboard is at **https://YOUR-GITHUB-NAME.github.io/WatchLog/** (the repo name at the end, if you called it something else).
+
+## Set up your own WatchLog (about 15 minutes, once)
+
+1. **Make a free GitHub account** at [github.com](https://github.com) if you don't have one.
+2. **Copy WatchLog:** open the [WatchLog template](https://github.com/frulming/watchlog-template) → green **Use this template** →
+   **Create a new repository**. Name it `WatchLog`, keep it **Public**, and click **Create repository**.
+   (Public is required for the free dashboard; it means anyone with the link can see your list.)
+3. **Get two free movie-data keys:**
+   - **OMDb** (posters, IMDb ratings, cast): [omdbapi.com/apikey.aspx](https://www.omdbapi.com/apikey.aspx) → FREE → you'll get an email; click its activation link.
+   - **TMDB** (streaming services, suggestions, plots): sign up at [themoviedb.org](https://www.themoviedb.org/signup) → your avatar → **Settings → API** →
+     request a **Developer** key. For "Application URL" use your dashboard address from above. Copy the **API Key** (or the long "Read Access Token"; either works).
+4. **Add the keys to your repo:** your repo → **Settings → Secrets and variables → Actions → New repository secret**.
+   Add one named `OMDB_API_KEY` and one named `TMDB_API_KEY`, each with its key as the value.
+5. **Turn on the dashboard:** **Settings → Pages** → under "Build and deployment", Source: **GitHub Actions**.
+   Then the **Actions** tab (if it asks, click **I understand my workflows, go ahead and enable them**) → **Deploy dashboard** → **Run workflow**.
+   After about a minute your dashboard is live at the address above.
+6. **Let the dashboard save for you:** open your dashboard and click the **VHS tape** (top right). The first time, it walks you
+   through making a GitHub token (WatchLog only, **Issues: Read and write**) and pasting it in. It's kept in that browser only;
+   on another device or the installed phone app, it asks once more.
+7. **Pick your streaming services:** dashboard → **To Watch → My services**.
+
+Optional:
+- **Not in US Central time?** **Settings → Secrets and variables → Actions → Variables → New repository variable**:
+  `WATCHLOG_TZ` = your time zone, e.g. `America/New_York` or `America/Los_Angeles`. ("Today" for new entries and email dates use it.)
+- **On your phone:** open the dashboard in Safari and tap **Install** (Share → Add to Home Screen).
+- **A Jellyfin server at home:** see [Jellyfin](#jellyfin) below.
+
+### Staying up to date
+Every Sunday, **Actions → Update WatchLog** copies the newest version of the dashboard and scripts from the
+[original WatchLog](https://github.com/frulming/WatchLog). It never touches your `data/` folder. You can also run it any time.
+GitHub doesn't let it update the automatic jobs themselves without permission; to allow that, make one more fine-grained token
+(WatchLog only; **Contents** and **Workflows**: Read and write) and add it as a repository secret named `WATCHLOG_UPDATE_TOKEN`.
+Without it, everything else still updates and you'll get an email when the jobs have changed.
+
+## Data
+- [`data/movies.csv`](data/movies.csv): one row per movie. Columns: Movie Name, Year (released), Decade, Rating, Country of Origin, Notes (New / Rewatch / Unsure), IMDb ID, Poster, Date Watched.
+  Movies with no Date Watched count toward 2026 (from before dates were tracked).
+- [`data/towatch.csv`](data/towatch.csv): your To Watch list. Columns: Title, Type (Movie / TV), Year, Notes, Added, IMDb ID, TMDB ID, Poster, Streaming, Watch Link, Checked.
+  **Streaming** lists the US subscription and free services a title is on (blank = not streaming anywhere). It's refreshed daily by **Actions → Refresh streaming info**.
+- [`data/tv.csv`](data/tv.csv): one row per season. Columns: Show, Season, Start Date, Finish Date, State (Watching / Finished / Dropped), Rating, Country of Origin, Notes, Years Aired, IMDb ID, Poster.
+  A season counts toward the year it was **finished or dropped**. Seasons still being watched appear under *Watching now*.
+
+Dates are `YYYY-MM-DD`. Both files can be downloaded, edited in a spreadsheet, and uploaded back (keep the names lowercase and the columns as they are).
+
+## Day to day
+| I want to… | Do this |
+|---|---|
+| Log a movie | Dashboard → the **VHS tape** (top right) → Movie. Only name and rating are needed; the date defaults to today |
+| Start a TV season | the **VHS tape** (top right) → TV season → Progress: Watching |
+| Finish or drop a season | **Finish** / **Drop** under *Watching now* on the dashboard |
+| Log a season I already finished | the **VHS tape** (top right) → TV season → Progress: Finished, with start and finish dates |
+| See another year | Year menu at the top right |
+| Add something to watch later | The tape → **To Watch** |
+| Mark what I can actually watch | **To Watch → My services** (titles on them go to the top; you get an email when one arrives) |
+| Keep something at the top of To Watch | ☆ on its row (★ = Next up) |
+| Find something short | To Watch → **Under 100 min** / **Under 2 hrs** |
+| See the year's highlights | **Overview** → year in review (top rated, favourite genre/director, you vs. IMDb) |
+| Install it as an app | Tap **Install** on the banner (phones) or **📲 Install app** at the bottom of the page. On iPhone it shows the steps: **Share → Add to Home Screen**. Chrome and Android install with one tap; Mac Safari uses **File → Add to Dock**. The installed app works offline with the last data it loaded, refreshes itself when you come back to it, and has a **↻** button. It keeps its own storage, so it asks for the GitHub token once more |
+| Log something from my To Watch list | **To Watch** tab → **Watched it** (it's then removed from the list) |
+| Decide what to watch tonight | **To Watch → 🎲 Pick for me**. Picks at random from your list (on your services by default; Next up titles come up 3× as often). Filter by type, length or Next up and hit **Pick again** |
+| See what's new on my services | **Suggested → New this week**: titles that newly showed up on your services (and what was added to Jellyfin), most popular first. Filter by service; **+ To Watch** or **Not interested** |
+| Get ideas for what to add | **Suggested** tab: picks on your services, based on what you rated 8+. **+ To Watch** adds one; **Not interested** hides it for good |
+| Find anything | The **search box** at the top (or press **/**): searches every year, TV, To Watch and suggestions, by title, director, cast, genre, country, notes or service |
+| See more about a title | Click its **poster or title** anywhere: plot, cast, trailer, your ratings and every time you watched it, plus where it streams |
+| Fix a wrong IMDb match | Edit the `tt…` ID in the CSV, then run **Actions → Backfill IMDb details** |
+
+The GitHub issue forms (**Issues → New issue**) do the same as the dashboard buttons and work as a backup.
+
+## Extra details
+- Movies also store **Genre, Director, Actors, Runtime and IMDb Rating** from OMDb (filled in when you add a movie, or by **Actions → Backfill IMDb details** for older ones). TV seasons store Genre and IMDb Rating.
+- [`data/details.json`](data/details.json) holds the **plot, tagline, cast, director/creator and trailer** for each title, from TMDB (OMDb as a fallback). New titles get theirs when you add them; anything missing is filled in by the daily refresh and by **Backfill IMDb details**.
+- [`data/new-arrivals.csv`](data/new-arrivals.csv) is **New this week**. Streaming services don't publish what they add, so once a week the job takes a snapshot of each of your services' catalogue (the 400 most popular movies and 400 shows on each, from TMDB/JustWatch) and lists what wasn't there the week before. `data/arrivals-seen.json` is that snapshot. The very first run only takes the snapshot. Now and then a title that was already there but just became popular enough to make the top 400 shows up too.
+- [`data/settings.json`](data/settings.json) holds the streaming services you use (set from the dashboard's **My services**).
+- **Refresh streaming info** runs daily. When a To Watch title becomes available on one of your services, it gets a **NEW** badge for a week and the workflow opens (and closes) an issue that mentions you, so GitHub emails you.
+
+## Jellyfin
+The Jellyfin server is only reachable on the home Wi-Fi, so GitHub can't see it. Instead, a small script on the Mac
+checks it **once a week** and uploads `data/jellyfin.json`: the titles from the **To Watch** list and **Suggested** picks
+that are on the server, plus what was added to the server that week. Neither the server's address nor its full library goes to GitHub. The dashboard then:
+- shows a **▶ Jellyfin** badge on those titles (To Watch, Suggested, the detail panel and the picker), which opens the title on the server.
+  The first click asks for the server address and saves it in that browser only.
+- counts Jellyfin as one of **My services**, for sorting, **On my services** and **🎲 Pick for me**.
+- emails you (**Actions → Jellyfin update**) when something on your To Watch list newly shows up on the server.
+- lists what was added to the server that week under **Suggested → New this week** (this part does publish those titles).
+
+**Setup (once, on the Mac):**
+1. Make a GitHub token for uploading: GitHub → your picture → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
+   Repository access: **Only select repositories → WatchLog**. Permissions: **Contents → Read and write**. Copy the token.
+2. Open **Terminal**, type `bash ` (with a space), drag `mac/install.sh` into the window, press Return, and answer the questions
+   (Jellyfin address, username, password, the token). The password and token go into the Mac's **Keychain**.
+3. It runs the first sync right away (be on the home Wi-Fi).
+
+After that it tries every evening at 7:30 and syncs if it's been a week. If the Mac is asleep or away, it tries again the next evening.
+Sync by hand any time: `bash ~/Library/Application\ Support/WatchLog/watchlog-jellyfin.sh --now`.
+The log is `~/Library/Application Support/WatchLog/jellyfin.log`. The weekly **Health check** emails you if it hasn't synced in 3 weeks.
+To remove it: `bash mac/uninstall.sh`.
+
+## Automatic jobs
+| Workflow | When | What it does |
+|---|---|---|
+| **Refresh streaming info** | Daily (~4 AM US Central) | Updates where each To Watch title streams; emails you when one lands on your services; fills in missing plots, cast and trailers. Once a week it also refreshes **Suggested** picks and **New this week** |
+| **Monthly recap** | 1st of each month (~7 AM) | Emails last month's highlights: what you watched, top rated, still watching, what's on your services, suggestions |
+| **Jellyfin update** | When the Mac uploads (weekly) | Emails you when a To Watch title is newly on Jellyfin |
+| **Update WatchLog** | Sundays | Copies the newest dashboard and scripts from the original WatchLog (copies only; never your data) |
+| **Health check** | Mondays (~8 AM) | Checks the OMDb and TMDB keys, that streaming info is fresh, the data files, failed runs and that the dashboard loads. **Emails only if something is wrong** |
+
+Every job can also be run by hand from the **Actions** tab. Suggestions come from TMDB's recommendations for movies you rated 8 or higher and shows you finished with an 8+ or are watching now, limited to your services: up to 12 movies and 8 TV shows, shown in separate sections on the **Suggested** tab; **Not interested** hides one for good (stored as `dismissed` in `data/settings.json`).
+
+## How it works
+- The dashboard creates a GitHub issue; **Save entry from issue** (`.github/workflows/add-movie.yml`) runs `scripts/watchlog.py`, which checks it, looks the title up on OMDb, updates the CSV, comments, closes the issue, and redeploys the dashboard.
+- Only issues opened by the repo owner are processed.
+- The OMDb key is the `OMDB_API_KEY` repository secret. Streaming availability uses the `TMDB_API_KEY` secret: the data is **JustWatch's**, provided through TMDB's watch-providers API (JustWatch must be credited, which the dashboard does). This product uses the TMDB API but is not endorsed or certified by TMDB. The dashboard's GitHub token is a fine-grained token (this repo only, Issues: read and write) saved in each browser.
