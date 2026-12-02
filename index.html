@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WatchLog</title>
-<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -65,6 +64,7 @@
   .vhs-btn:focus-visible { outline: 2px solid var(--series-1); outline-offset: 3px; }
 
   .tabs { max-width: 100%; overflow-x: auto; display: inline-flex; gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--border); margin-bottom: 16px; }
+  #viewtabs { display: flex; width: fit-content; margin-left: auto; margin-right: auto; }   /* the main tabs sit in the middle */
   .tab { border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 600; padding: 7px 16px; border-radius: 7px; cursor: pointer; }
   .tab[aria-selected="true"] { background: var(--series-1); color: var(--accent-ink); }
   .tab:not([aria-selected="true"]):hover { color: var(--text-primary); }
@@ -84,6 +84,15 @@
   .charts-title { font-size: 16px; margin: 0; }
   .charts-head .tabs { margin-bottom: 0; }
   .charts-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  #charts.collapsed .charts-head { margin-bottom: 0; }
+  #wall.collapsed .wall-body { display: none; }
+  #wall { margin-bottom: 16px; }
+  #charts.collapsed { padding: 18px 20px 16px; }
+  #charts.collapsed .charts-title { font-size: 16px; }
+  .sec-toggle h2 { font-size: 16px; }
+  .sec-sub { margin-top: 6px; }
+  #review:has(.sec-toggle[aria-expanded="false"]), #vsimdb:has(.sec-toggle[aria-expanded="false"]), #wall.collapsed { padding-bottom: 16px; }
+  #charts.collapsed .charts-head > :not(#charts-toggle), #charts.collapsed #panels { display: none; }
   .tabs.mini { margin: 0; padding: 3px; }
   .tabs.mini .tab { padding: 5px 13px; font-size: 13.5px; }
   .panels { columns: 2 340px; column-gap: 44px; column-rule: 1px solid var(--border); }
@@ -110,6 +119,7 @@
   .watching { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 14px; }
   .w-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
   .w-head h2 { font-size: 15px; margin: 0; }
+  .watching.collapsed .w-head { margin-bottom: 0; }
   .wrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
   .wrow { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 10px; }
   .wrow .meta { flex: 1; min-width: 0; }
@@ -260,6 +270,79 @@
   .tooltip strong { display: block; } .tooltip span { color: var(--text-secondary); }
   .error { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
   [hidden] { display: none !important; }
+  /* New seasons strip (All / TV) */
+  .newseasons { margin: 0 0 4px; }
+  .ns-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .ns-head h2 { margin: 0; }
+  .ns-row { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 6px; scroll-snap-type: x proximity; }
+  .ns { display: flex; gap: 10px; align-items: flex-start; min-width: 230px; max-width: 280px; flex: none; scroll-snap-align: start;
+        background: var(--surface-0); border: 1px solid var(--border); border-radius: 10px; padding: 8px; }
+  .ns.is-out { border-color: color-mix(in srgb, var(--good) 55%, var(--border)); }
+  .ns img, .ns .thumb { width: 52px; height: 78px; border-radius: 5px; object-fit: cover; display: block; }
+  .ns-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 13.5px; }
+  .ns-t .tlink { font-weight: 600; text-align: left; align-self: flex-start; }
+  .ns-t small { color: var(--text-secondary); }
+  .ns.is-out .ns-t small b { color: var(--good); }
+  .ns-a { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+  .ns-a .btn { padding: 4px 9px; font-size: 12.5px; }
+
+  /* Poster wall (Overview) */
+  .wmonth + .wmonth { margin-top: 4px; }
+  .wmonth .wgrid { margin: 4px 0 12px; }
+  .wm-toggle h3 { font-size: 13px; margin: 0; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .wm-toggle[aria-expanded="true"] h3 { color: var(--text-primary); }
+  .wmonth .wm-toggle[aria-expanded="true"] .still-sum { display: inline; }
+  .wm-toggle .still-sum { font-size: 12.5px; }
+  .wall-all { float: right; margin-top: -2px; }
+  .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+  .wtile { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 6px; line-height: 0; aspect-ratio: 2 / 3; }
+  .wtile img, .wph { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; display: block; box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .12s ease; }
+  .wph { display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; background: var(--grid); color: var(--text-secondary);
+         font-size: 11px; line-height: 1.25; overflow: hidden; word-break: break-word; }
+  .wtile:hover img, .wtile:hover .wph, .wtile:focus-visible img { transform: scale(1.06); outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .wbadge { position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,.72); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1;
+            padding: 3px 5px; border-radius: 4px; }
+
+  /* Lists */
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .lcard { display: flex; gap: 14px; align-items: center; text-align: left; background: var(--surface-0); border: 1px solid var(--border); border-radius: 12px;
+           padding: 12px; cursor: pointer; color: var(--text-primary); font: inherit; }
+  .lcard:hover, .lcard:focus-visible { border-color: var(--series-1); }
+  .lstack { position: relative; width: 96px; height: 96px; flex: none; }
+  .lstack img, .lstack .thumb { position: absolute; width: 56px; height: 84px; border-radius: 5px; object-fit: cover; box-shadow: 0 2px 6px rgba(0,0,0,.35); border: 2px solid var(--surface-0); }
+  .lstack > :nth-child(1) { left: 0; top: 6px; z-index: 4; } .lstack > :nth-child(2) { left: 14px; top: 4px; z-index: 3; }
+  .lstack > :nth-child(3) { left: 28px; top: 2px; z-index: 2; } .lstack > :nth-child(4) { left: 40px; top: 0; z-index: 1; }
+  .lmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+  .lmeta b { font-size: 15px; } .lmeta small { color: var(--text-secondary); font-size: 12.5px; }
+  .lbar { display: block; height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; width: 100%; }
+  .lbar > span { display: block; height: 100%; background: var(--good); border-radius: 3px; }
+  .lprog { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
+  .lprog .lbar { width: 160px; flex: none; }
+  .lprog > span:last-child { white-space: nowrap; }
+  .ls-head { flex-wrap: wrap; align-items: flex-start; } .ls-head > div:first-child { flex: 1 1 240px; min-width: 0; }
+  .ls-back { margin-bottom: 10px; display: inline-block; }
+  .ls-add { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ls-add input, .ls-add select, .tw-filters select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary); font: inherit; }
+  .ls-add #ls-q { flex: 1 1 220px; min-width: 0; } .ls-add #ls-year { width: 80px; }
+  .lgrid-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 20px 14px; margin-top: 14px; }
+  .ltile { position: relative; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .ltile .pbtn { width: 100%; }
+  .ltile img, .ltile .wph { width: 100%; aspect-ratio: 2 / 3; height: auto; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+  .lcheck { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--good); color: #fff; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: none; }
+  .lcheck.watching { background: var(--series-1); font-size: 10px; }
+  .lrm { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.75); color: #fff;
+         font-size: 18px; line-height: 1; cursor: pointer; }
+  .lrm:hover { background: var(--bad); }
+  .tl-lists { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow: auto; margin-bottom: 8px; }
+  @media (max-width: 760px) {
+    .lgrid { grid-template-columns: 1fr; }
+    .lgrid-items { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 16px 10px; }
+    .wgrid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+    .ns { min-width: 210px; }
+    .lprog .lbar { width: 110px; }
+  }
+
 
   /* Dialog */
   dialog { width: min(480px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 14px;
@@ -305,6 +388,19 @@
     #suggested .card-head, #newweek .card-head { flex-direction: column; align-items: flex-start; }
   }
 
+  .watching-inline { margin: 0 0 16px; }
+  .watching-inline .w-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+  .watching-inline .w-head .tabs { margin: 0; }
+  .still-toggle { display: inline-flex; align-items: baseline; gap: 10px; background: none; border: 0; padding: 4px 0; margin: 0;
+    font: inherit; color: var(--text-primary); cursor: pointer; text-align: left; }
+  .still-toggle h2 { margin: 0; }
+  .still-sum { color: var(--text-secondary); font-size: 13px; }
+  .still-toggle .chev { display: inline-block; transition: transform .15s ease; color: var(--text-secondary); font-size: 13px; }
+  .still-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
+  .still-toggle[aria-expanded="true"] .still-sum { display: none; }
+  .still-toggle:hover .chev, .still-toggle:hover .still-sum { color: var(--text-primary); }
+  .watching-inline:has(.still-toggle[aria-expanded="false"]) { padding-bottom: 0; }
+  .tv-top { grid-template-columns: 1fr 96px 80px; }
   /* ---------- Search everything ---------- */
   .gsearch { position: relative; }
   .gsearch input { width: 250px; padding: 8px 12px 8px 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1) no-repeat 10px 50%;
@@ -429,13 +525,14 @@
   /* ---------- "I have to return some video tapes." ---------- */
   dialog.just-added { width: min(480px, calc(100vw - 32px)); max-width: none; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible; cursor: pointer; }
   dialog.just-added::backdrop { background: rgba(0,0,0,.6); }
-  dialog.just-added img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
-  dialog.just-added.show img { animation: tapes-in .35s cubic-bezier(.2,.9,.3,1.2) both, tapes-out .4s ease-in 2.6s both; }
+  dialog.just-added img.magic { width: min(320px, 80vw); margin: 0 auto; background: #fff; }
+  dialog.just-added img, dialog.just-added video { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.6); background: #000; }
+  dialog.just-added.show img, dialog.just-added.show video { animation: tapes-in .35s cubic-bezier(.2,.9,.3,1.2) both, tapes-out .4s ease-in var(--out-at, 2.6s) both; }
   dialog.just-added.show::backdrop { animation: fade-in .25s ease both; }
   @keyframes tapes-in { from { opacity: 0; transform: scale(.85) translateY(12px); } to { opacity: 1; transform: none; } }
   @keyframes tapes-out { to { opacity: 0; transform: scale(.96); } }
   @keyframes fade-in { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { dialog.just-added.show img, dialog.just-added.show::backdrop { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { dialog.just-added.show img, dialog.just-added.show video, dialog.just-added.show::backdrop { animation: none; } }
 
   /* ---------- Install / installed app ---------- */
   .install-banner { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; margin: 0 0 14px;
@@ -446,6 +543,7 @@
   .install-banner .btn { padding: 8px 16px; }
   .foot { text-align: center; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
   .foot .link { font-size: 14px; }
+  .foot-updated { margin: 0 0 8px; font-size: 13px; }
   .icon-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
     font-size: 20px; line-height: 1; cursor: pointer; flex: none; }
   .icon-btn.spin { animation: spin .8s linear infinite; }
@@ -528,7 +626,6 @@
   <header>
     <div>
       <h1>WatchLog</h1>
-      <p class="sub" id="updated">Loading…</p>
     </div>
     <div class="head-tools">
       <div class="gsearch">
@@ -552,10 +649,11 @@
   <div class="tabs" id="viewtabs" role="tablist" aria-label="View">
     <button class="tab" role="tab" data-view="all">All</button>
     <button class="tab" role="tab" data-view="movies">Movies</button>
-    <button class="tab" role="tab" data-view="tv">TV</button>
+    <button class="tab" role="tab" data-view="tv">TV<span class="tab-n" id="ns-count" title="New seasons out"></span></button>
     <button class="tab" role="tab" data-view="towatch">To Watch</button>
     <button class="tab" role="tab" data-view="suggested">Suggested<span class="tab-n" id="sg-count"></span></button>
     <button class="tab" role="tab" data-view="newweek">New this week<span class="tab-n" id="nw-count"></span></button>
+    <button class="tab" role="tab" data-view="lists">Lists</button>
     <button class="tab" role="tab" data-view="overview">Overview</button>
   </div>
 
@@ -566,10 +664,24 @@
     <div class="watching" id="watching" hidden></div>
   </section>
   <section class="card review" id="review" hidden></section>
+  <section class="card review" id="vsimdb" hidden></section>
 
-  <section class="card charts" id="charts">
+  <section class="card collapsed" id="wall" hidden>
+    <button class="still-toggle sec-toggle" type="button" id="wall-toggle" aria-expanded="false">
+      <h2 id="wall-title">Poster wall</h2><span class="still-sum" id="wall-sum"></span><span class="chev" aria-hidden="true">▸</span></button>
+    <div class="card-head sec-sub wall-body"><div><p class="note" id="wall-note"></p></div>
+      <div class="tabs mini" role="tablist" aria-label="Poster wall of">
+        <button class="tab" role="tab" data-wall="all">All</button>
+        <button class="tab" role="tab" data-wall="movies">Movies</button>
+        <button class="tab" role="tab" data-wall="tv">TV</button>
+      </div></div>
+    <div id="wall-grid" class="wall-body"></div>
+  </section>
+
+  <section class="card charts collapsed" id="charts">
     <div class="charts-head">
-      <h2 class="charts-title">Breakdown</h2>
+      <button class="still-toggle" type="button" id="charts-toggle" aria-expanded="false" aria-controls="panels">
+        <h2 class="charts-title">Breakdown</h2><span class="still-sum">genres, ratings, countries and more</span><span class="chev" aria-hidden="true">▸</span></button>
       <div class="tabs mini" role="tablist" aria-label="Breakdown of">
         <button class="tab" role="tab" data-scope="all">All</button>
         <button class="tab" role="tab" data-scope="movies">Movies</button>
@@ -630,21 +742,52 @@
       This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
   </section>
 
+  <section class="card" id="lists" hidden>
+    <div id="ls-body"></div>
+  </section>
+
   <section class="card" id="listcard">
     <div class="card-head"><div><h2 id="list-title">All</h2><p class="note" id="list-note"></p></div></div>
     <div class="chips" id="chips" hidden></div>
+    <div class="newseasons" id="new-seasons" hidden></div>
+    <div class="watching watching-inline" id="watching-movies" hidden></div>
     <div class="list-tools"><input id="search" type="search" placeholder="Search…" aria-label="Search">
       <select id="m-sort" class="m-only" aria-label="Sort"></select></div>
     <div class="list-scroll"><table id="list-table"></table></div>
   </section>
 </div>
-<footer class="foot" id="foot"><button class="link" type="button" id="install-link" hidden>📲 Install app</button></footer>
+<footer class="foot" id="foot"><p class="sub foot-updated" id="updated"></p><button class="link" type="button" id="install-link" hidden>📲 Install app</button></footer>
 <div class="tooltip" id="tooltip" role="tooltip"></div>
 
 <dialog id="detail" class="wide" aria-labelledby="dt-title"><div id="detail-body"></div></dialog>
 
+<dialog id="tolist" aria-labelledby="tl-title">
+  <form class="dlg" id="tolist-form" novalidate>
+    <div class="dlg-head"><h2 id="tl-title">Add to a list</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <p class="tiny" id="tl-what" style="margin-bottom:12px"></p>
+    <div id="tl-lists" class="tl-lists"></div>
+    <div class="field"><label for="tl-name">New list <span class="hint">optional</span></label><input id="tl-name" maxlength="60" placeholder="e.g. Bond marathon" autocomplete="off"></div>
+    <div class="dlg-actions"><span class="tiny">Saved to your repo; takes a minute to show everywhere.</span><button class="btn" type="submit" id="tl-save">Save</button></div>
+    <div class="msg" id="tl-msg" hidden></div>
+  </form>
+</dialog>
+<dialog id="listdlg" aria-labelledby="ld-title">
+  <form class="dlg" id="list-form" novalidate>
+    <div class="dlg-head"><h2 id="ld-title">New list</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+    <div class="field"><label for="ld-name">Name</label><input id="ld-name" maxlength="60" placeholder="e.g. Comedy specials" autocomplete="off"></div>
+    <div class="field"><label for="ld-note">Note <span class="hint">optional</span></label><input id="ld-note" maxlength="300" placeholder="What's this list for?" autocomplete="off"></div>
+    <div class="dlg-actions"><button class="btn danger" type="button" id="ld-delete" hidden>Delete</button><span></span>
+      <button class="btn" type="submit" id="ld-save">Save</button></div>
+    <div class="confirm" id="ld-confirm" hidden><span>Delete this list? Nothing in your log changes.</span>
+      <div class="row"><button class="btn ghost" type="button" id="ld-delete-no">Cancel</button><button class="btn danger" type="button" id="ld-delete-yes">Yes, delete</button></div></div>
+    <div class="msg" id="ld-msg" hidden></div>
+  </form>
+</dialog>
+
 <dialog id="just-added" class="just-added" aria-label="Added">
   <img id="tapes-gif" src="return-tapes.gif" alt="I have to return some videotapes." width="500" height="200">
+  <img id="magic-gif" class="magic" src="" alt="Ah ah ah, you didn't say the magic word!" width="220" height="187" hidden>
+  <video id="bye-vid" src="hasta-la-vista.mp4" width="498" height="210" muted playsinline preload="none" aria-label="Hasta la vista, baby." hidden></video>
 </dialog>
 <dialog id="install" aria-labelledby="ins-title">
   <div class="dlg">
@@ -743,7 +886,7 @@
     <div class="field" id="kind-field">
       <div class="seg" role="radiogroup" aria-label="What are you adding?">
         <label><input type="radio" name="kind" value="movie" checked><span>Movie</span></label>
-        <label><input type="radio" name="kind" value="tv"><span>TV season</span></label>
+        <label><input type="radio" name="kind" value="tv"><span>TV Show</span></label>
         <label><input type="radio" name="kind" value="towatch"><span>To Watch</span></label>
       </div>
     </div>
@@ -751,9 +894,15 @@
     <div id="movie-fields">
       <div class="field"><label for="m-name">Movie name</label><input id="m-name" maxlength="200" autocomplete="off" placeholder="e.g. Project Hail Mary">
         <span class="tiny seen-hint" id="m-history" hidden></span></div>
-      <div class="row2">
+      <div class="field" id="m-progress-field"><label for="m-progress">Progress</label>
+        <select id="m-progress"><option value="Finished">Finished it</option><option value="Watching">Still watching (finish it later)</option></select></div>
+      <div class="row2" id="m-done">
         <div class="field"><label for="m-rating">Rating <span class="hint">1–10</span></label><input id="m-rating" type="number" min="0" max="10" step="0.1" inputmode="decimal" placeholder="e.g. 7.5"></div>
         <div class="field"><label for="m-date">Date watched</label><input id="m-date" type="date"></div>
+      </div>
+      <div class="row2" id="m-started" hidden>
+        <div class="field"><label for="m-start">Started</label><input id="m-start" type="date"></div>
+        <div class="field"><span class="tiny" style="display:block;margin-top:26px">Rate it when you finish. It counts toward the day you finish it.</span></div>
       </div>
       <div class="row2">
         <div class="field"><label for="m-year">Release year <span class="hint">optional</span></label><input id="m-year" inputmode="numeric" maxlength="4" placeholder="looked up if blank"></div>
@@ -781,8 +930,9 @@
     </div>
 
     <div id="tv-fields" hidden>
-      <div class="row2" style="grid-template-columns: 1fr 90px">
+      <div class="row2 tv-top">
         <div class="field"><label for="t-show">Show</label><input id="t-show" maxlength="200" autocomplete="off" placeholder="e.g. Severance" list="show-list"></div>
+        <div class="field" id="t-year-field"><label for="t-year">Year <span class="hint">optional</span></label><input id="t-year" inputmode="numeric" maxlength="4" placeholder="first aired"></div>
         <div class="field"><label for="t-season">Season</label><input id="t-season" type="number" min="1" step="1" value="1"></div>
       </div>
       <div class="row2">
@@ -799,7 +949,7 @@
         <div class="field"><label for="t-country">Country <span class="hint">optional</span></label><input id="t-country" maxlength="80" placeholder="looked up if blank" list="country-list"></div>
       </div>
       <div class="field"><label for="t-imdb">IMDb link <span class="hint">optional, only if the lookup picks the wrong show</span></label><input id="t-imdb" maxlength="200" autocomplete="off" placeholder="https://www.imdb.com/title/tt…"></div>
-      <p class="tiny">Seasons count toward the year you finish them.</p>
+      <p class="tiny">Seasons count toward the year you finish them. Add the year the show first aired if there's more than one show with that name.</p>
     </div>
 
     <div class="dlg-actions">
@@ -909,6 +1059,7 @@ function toMovies(text) {
       genres: get("genre").split(";").map(x => x.trim()).filter(x => x && x !== "-"), directors: get("director").split(";").map(x => x.trim()).filter(x => x && x !== "-"),
       actors: get("actors").split(";").map(x => x.trim()).filter(x => x && x !== "-"), runtime: parseInt(get("runtime"), 10) || null, imdbRating: parseFloat(get("imdb rating")),
       countYear: date ? date.getFullYear() : LEGACY_YEAR,
+      state: get("state") === "Watching" ? "Watching" : "", start: parseISO(get("start date")),
       row, orig: { "Movie Name": get("movie name"), "Year": get("year"), "Rating": get("rating"), "Notes": get("notes"), "Date Watched": get("date watched") },
     };
   });
@@ -958,7 +1109,7 @@ function toSeasons(text) {
 }
 
 // ---------- State ----------
-let movies = [], seasons = [], towatch = [], suggestions = [], settings = { services: [] }, details = {}, jellyfin = {}, arrivals = [], lastText = "";
+let movies = [], moviesWatching = [], seasons = [], towatch = [], suggestions = [], settings = { services: [] }, details = {}, jellyfin = {}, arrivals = [], lastText = "";
 const handledSuggestions = new Set();   // added or dismissed on this page, hidden until the data catches up
 // Jellyfin: data/jellyfin.json (uploaded weekly by the Mac) lists which of YOUR titles are on the server.
 // It's treated as one of your services. The server address is kept in this browser only, never in the repo.
@@ -994,6 +1145,7 @@ document.addEventListener("click", e => {
   window.open(`${base}/web/#/details?id=${encodeURIComponent(a.dataset.jf)}`, "_blank", "noopener");
 });
 const NEW_DAYS = 7;
+let openListId = null;   // the list open on the Lists tab
 const state = { year: new Date().getFullYear(), view: "all", chartScope: "all" };
 const LIST_VIEWS = ["all", "movies", "tv"];
 // The data a tab is about: a list tab's own type, or the Overview breakdown's All/Movies/TV switch.
@@ -1002,7 +1154,8 @@ const filters = { all: new Map(), movies: new Map(), tv: new Map() };
 const sortState = { all: {}, movies: {}, tv: {} };
 try {
   const h = new URLSearchParams(location.hash.slice(1));
-  if ([...LIST_VIEWS, "overview", "towatch", "suggested", "newweek"].includes(h.get("view"))) state.view = h.get("view");
+  if ([...LIST_VIEWS, "overview", "towatch", "suggested", "newweek", "lists"].includes(h.get("view"))) state.view = h.get("view");
+  if (h.get("list")) openListId = h.get("list");
   if (h.get("view") === "breakdown") state.view = "overview";      // old links: Breakdown now lives inside Overview
   if (LIST_VIEWS.includes(h.get("scope"))) state.chartScope = h.get("scope");
   if (+h.get("year")) state.year = +h.get("year");
@@ -1139,7 +1292,8 @@ function sameMovie(m, q) {
 }
 const pastOf = q => movies.filter(m => !(q.kind === "movie" && m.row === q.row) && sameMovie(m, q))
   .sort((a, b) => (a.date || new Date(a.countYear, 0, 1)) - (b.date || new Date(b.countYear, 0, 1)));
-function buildHistory() {}   // kept for compatibility; lookups are done on demand
+function buildHistory() {}
+const movieByRow = r => movies.find(m => m.row === r) || moviesWatching.find(m => m.row === r);   // kept for compatibility; lookups are done on demand
 const whenSeen = m => (m.date ? `${MONTHS[m.date.getMonth()]} ${m.date.getFullYear()}` : String(m.countYear)) + (Number.isFinite(m.rating) ? ` (${m.rating})` : "");
 function seenNote(i) {
   if (i.kind !== "movie") return "";
@@ -1182,7 +1336,7 @@ const hideTip = () => { tip.style.opacity = 0; };
 function render() {
   const scope = curScope(), view = VIEWS[scope], all = view.items(), items = all.filter(matches(scope));
   const isList = LIST_VIEWS.includes(state.view);
-  try { history.replaceState(null, "", `#view=${state.view}&year=${state.year}${state.view === "overview" ? "&scope=" + scope : ""}`); } catch {}
+  try { history.replaceState(null, "", `#view=${state.view}&year=${state.year}${state.view === "overview" ? "&scope=" + scope : ""}${state.view === "lists" && openListId ? "&list=" + encodeURIComponent(openListId) : ""}`); } catch {}
   document.querySelectorAll(".tab[data-view]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.view === state.view)));
   const bar = $("#viewtabs"), act = bar.querySelector('[aria-selected="true"]');
   if (act && bar.scrollWidth > bar.clientWidth) {
@@ -1192,19 +1346,23 @@ function render() {
   document.querySelectorAll(".tab[data-scope]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.scope === state.chartScope)));
   $("#summary").hidden = state.view !== "overview";
   $("#review").hidden = state.view !== "overview";
+  $("#vsimdb").hidden = state.view !== "overview";
   $("#charts").hidden = state.view !== "overview";
   $("#listcard").hidden = !isList;
   $("#towatch").hidden = state.view !== "towatch";
   $("#suggested").hidden = state.view !== "suggested";
   $("#newweek").hidden = state.view !== "newweek";
-  $("#year").hidden = ["towatch", "suggested", "newweek"].includes(state.view);     // these lists aren't tied to a year
-  renderSuggestCount();
+  $("#lists").hidden = state.view !== "lists";
+  $("#wall").hidden = state.view !== "overview";
+  $("#year").hidden = ["towatch", "suggested", "newweek", "lists"].includes(state.view);     // these lists aren't tied to a year
+  renderSuggestCount(); renderNewSeasons();
+  if (state.view === "lists") { renderLists(); return; }
   if (state.view === "towatch") { renderToWatch(); return; }
   if (state.view === "suggested") { renderSuggestions(); return; }
   if (state.view === "newweek") { renderNew(); return; }
   renderYears();
 
-  if (state.view === "overview") { renderKPIs(); renderWatching(); renderReview(); }
+  if (state.view === "overview") { renderKPIs(); renderWatching(); renderReview(); renderVs(); renderWall(); }
   if (state.view === "overview") {
     const panels = $("#panels");
     if (!all.length) {
@@ -1231,14 +1389,32 @@ function topOf(items, get, min = 1) {
 }
 function renderReview() {
   const el = $("#review"), y = state.year, now = new Date();
-  const ms = movies.filter(i => i.countYear === y), done = seasons.filter(i => i.countYear === y && i.state === "Finished");
+  const sc = rvScope;
+  const ms = sc === "tv" ? [] : movies.filter(i => i.countYear === y), done = sc === "movies" ? [] : seasons.filter(i => i.countYear === y && i.state === "Finished");
   const all = [...ms, ...done];
-  if (!all.length) { el.innerHTML = `<div class="empty">Nothing logged for ${y} yet.</div>`; return; }
   const soFar = y === now.getFullYear() && now.getMonth() < 11 ? " so far" : "";
+  const tabs = `<div class="tabs mini" role="tablist" aria-label="Year in review for">${[["all", "All"], ["movies", "Movies"], ["tv", "TV Shows"]]
+    .map(([k, n]) => `<button class="tab" role="tab" data-rv="${k}" aria-selected="${sc === k}">${n}</button>`).join("")}</div>`;
+  const sumTxt = [ms.length ? plural(ms.length, "movie") : "", done.length ? plural(done.length, "TV season") : ""].filter(Boolean).join(" · ") || "nothing yet";
+  const head = secHead("review", `${y} in review${soFar}`, sumTxt)
+    + (secOpen.review ? `<div class="card-head sec-sub"><p class="note">${sc === "movies" ? `Movies you watched in ${y}.` : sc === "tv" ? `TV seasons you finished in ${y}.` : `Movies you watched in ${y} and TV seasons you finished.`}</p>${tabs}</div>` : "");
+  const wire = () => { el.querySelectorAll("[data-rv]").forEach(b => b.onclick = () => { rvScope = b.dataset.rv; renderReview(); }); wireSec(el, "review", renderReview); };
+  if (!secOpen.review) { el.innerHTML = head; wire(); return; }
+  if (!all.length) {
+    el.innerHTML = head + `<div class="empty">${sc === "tv" ? `No TV seasons finished in ${y} yet. A season counts once you finish it.` : sc === "movies" ? `No movies watched in ${y} yet.` : `Nothing logged for ${y} yet.`}</div>`;
+    wire(); return;
+  }
   const mins = ms.reduce((t, i) => t + (i.runtime || 0), 0), noRt = ms.filter(i => !i.runtime).length;
   const rewatches = ms.filter(i => i.status === "Rewatch").length;
   const countries = new Set(all.map(i => i.country).filter(Boolean)).size;
-  const tiles = [
+  const seasonRewatches = done.filter(i => i.status === "Rewatch").length;
+  const timedAll = done.filter(i => i.days);
+  const tiles = sc === "tv" ? [
+    [fmt(done.length), done.length === 1 ? "TV season finished" : "TV seasons finished"],
+    [fmt(new Set(done.map(i => i.imdb || normTitle(i.title))).size), "shows"],
+    [timedAll.length ? fmt(Math.round(timedAll.reduce((t, i) => t + i.days, 0) / timedAll.length)) : "–", "days per season, on average"],
+    [`${Math.round(100 * (done.length - seasonRewatches) / done.length)}%`, `new to you (${plural(seasonRewatches, "rewatch").replace(/hs$/, "hes")})`],
+  ] : [
     [fmt(ms.length) + (done.length ? ` + ${fmt(done.length)}` : ""), done.length ? "movies + TV seasons" : "movies"],
     [mins ? fmt(Math.round(mins / 60)) : "–", "hours of movies" + (mins && noRt ? ` (${noRt} without a runtime)` : "")],
     [ms.length ? `${Math.round(100 * (ms.length - rewatches) / ms.length)}%` : "–", `new to you (${fmt(rewatches)} rewatches)`],
@@ -1251,19 +1427,20 @@ function renderReview() {
   const castOf = i => i.kind === "season" ? detailOf(i).cast || [] : i.actors;
   const byRating = (p, q) => (Number.isFinite(q.rating) ? q.rating : -1) - (Number.isFinite(p.rating) ? p.rating : -1) || (q.date || 0) - (p.date || 0);
   const g = topOf(all, i => i.genres && i.genres.length ? i.genres : null);
-  if (g) facts.push(["Favourite genre", `${g[0]} · ${plural(g[1], "title")}`, null, { title: `${g[0]} in ${y}`, items: all.filter(i => has(i.genres, g[0])).sort(byRating) }]);
+  const unit = sc === "tv" ? "season" : sc === "movies" ? "movie" : "title";
+  if (g) facts.push(["Favourite genre", `${g[0]} · ${plural(g[1], unit)}`, null, { title: `${g[0]} in ${y}`, items: all.filter(i => has(i.genres, g[0])).sort(byRating) }]);
   const d = topOf(ms, i => i.directors.length ? i.directors : null, 2);
   if (d) facts.push(["Most-watched director", `${d[0]} · ${plural(d[1], "movie")}`, null, { title: `Directed by ${d[0]}`, items: ms.filter(i => has(i.directors, d[0])).sort(byRating),
     tvNote: "TV seasons aren't tracked by director." }]);
-  const a = topOf(ms, i => i.actors.length ? i.actors : null, 2);
-  if (a) facts.push(["Most-watched actor", `${a[0]} · ${plural(a[1], "movie")}`, null, { title: `With ${a[0]}`, items: all.filter(i => has(castOf(i), a[0])).sort(byRating) }]);
+  const a = sc === "tv" ? topOf(done, i => castOf(i).length ? [...new Set(castOf(i))] : null, 2) : topOf(ms, i => i.actors.length ? i.actors : null, 2);
+  if (a) facts.push(["Most-watched actor", `${a[0]} · ${plural(a[1], sc === "tv" ? "season" : "movie")}`, null, { title: `With ${a[0]}`, items: all.filter(i => has(castOf(i), a[0])).sort(byRating) }]);
   const dec = topOf(ms, i => i.decade);
   if (dec) facts.push(["Favourite decade", `${dec[0]}s · ${plural(dec[1], "movie")}`, null, { title: `Movies from the ${dec[0]}s`, items: ms.filter(i => i.decade === dec[0]).sort(byRating),
     tvNote: "Decade is counted for movies only." }]);
   const ctry = topOf(all.filter(i => i.country && i.country !== "United States"), i => i.country);
-  if (ctry) facts.push(["Top country after the US", `${ctry[0]} · ${plural(ctry[1], "title")}`, null, { title: `From ${ctry[0]}`, items: all.filter(i => i.country === ctry[0]).sort(byRating) }]);
+  if (ctry) facts.push(["Top country after the US", `${ctry[0]} · ${plural(ctry[1], unit)}`, null, { title: `From ${ctry[0]}`, items: all.filter(i => i.country === ctry[0]).sort(byRating) }]);
   const mon = topOf(all.filter(i => i.date), i => i.date.getMonth());
-  if (mon && mon[1] > 1) facts.push(["Busiest month", `${MONTHS[mon[0]]} · ${plural(mon[1], "title")}`, null, { title: `Watched in ${MONTHS[mon[0]]} ${y}`,
+  if (mon && mon[1] > 1) facts.push(["Busiest month", `${MONTHS[mon[0]]} · ${plural(mon[1], unit)}`, null, { title: `Watched in ${MONTHS[mon[0]]} ${y}`,
     items: all.filter(i => i.date && i.date.getMonth() === mon[0]).sort((p, q) => p.date - q.date) }]);
   const byLength = ms.filter(i => i.runtime).sort((p, q) => q.runtime - p.runtime), longest = byLength[0];
   if (longest) facts.push(["Longest movie", `${Math.floor(longest.runtime / 60)}h ${pad(longest.runtime % 60)}m`, longest, { title: `Longest movies of ${y}`, items: byLength,
@@ -1280,13 +1457,10 @@ function renderReview() {
   const rated = all.filter(i => Number.isFinite(i.rating))
     .sort((p, q) => q.rating - p.rating || added(q) - added(p) || q.row - p.row);
   const top = rated.slice(0, 5);
-  const versus = all.filter(i => Number.isFinite(i.rating) && Number.isFinite(i.imdbRating))
-    .map(i => ({ i, diff: i.rating - i.imdbRating })).sort((p, q) => Math.abs(q.diff) - Math.abs(p.diff)).slice(0, 6);
-  const avgDiff = versus.length ? all.filter(i => Number.isFinite(i.rating) && Number.isFinite(i.imdbRating)).reduce((t, i, _, arr) => t + (i.rating - i.imdbRating) / arr.length, 0) : 0;
   const poster = i => `<button class="pbtn" type="button" ${openAttrs(i)} tabindex="-1" aria-hidden="true">${posterOk(i.poster) ? `<img class="thumb" src="${esc(i.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="thumb"></span>`}</button>`;
   const label = i => `<button class="tlink" type="button" ${openAttrs(i)}>${esc(i.title)}</button>` + (i.kind === "season" ? ` <small>S${i.season}</small>` : "");
 
-  el.innerHTML = `<div class="card-head"><div><h2>${y} in review${soFar}</h2><p class="note">Movies you watched in ${y} and TV seasons you finished.</p></div></div>
+  el.innerHTML = head + `
     <div class="rv-tiles">${tiles.map(([v, l]) => `<div class="rv-tile"><div class="value">${v}</div><div class="label">${esc(l)}</div></div>`).join("")}</div>
     <div class="rv-cols">
       <div><h3>Highlights</h3>${facts.length ? `<dl class="rv-facts">${facts.map(([k, v, i, list], n) => `<dt>${esc(k)}</dt><dd>${i ? `<button class="tlink" type="button" ${openAttrs(i)}>${esc(i.title)}</button> · ` : ""}${list
@@ -1294,11 +1468,46 @@ function renderReview() {
         : `<p class="tiny">Genres, directors and runtimes appear once the IMDb details are filled in.</p>`}</div>
       <div><h3>Your top rated</h3><ol class="rv-top">${top.map(i => `<li>${poster(i)}<span>${label(i)}</span><b>${i.rating}</b></li>`).join("")}</ol></div>
     </div>
-    ${versus.length ? `<h3 style="margin-top:18px">You vs. IMDb</h3>
-      <p class="tiny" style="margin-bottom:8px">On average you rate ${Math.abs(avgDiff) < 0.15 ? "about the same as" : `${Math.abs(avgDiff).toFixed(1)} ${avgDiff > 0 ? "higher" : "lower"} than`} IMDb. Biggest disagreements:</p>
-      <div class="rv-vs">${versus.map(({ i, diff }) => `<div class="rv-v">${poster(i)}<div><div>${label(i)}</div>
-        <div class="tiny">You ${i.rating} · IMDb ${i.imdbRating.toFixed(1)} · <b class="${diff > 0 ? "up" : "down"}">${diff > 0 ? "+" : ""}${diff.toFixed(1)}</b></div></div></div>`).join("")}</div>` : ""}`;
+    `;
   el.querySelectorAll("[data-hl]").forEach(b => b.onclick = () => openHighlight(hlLists[+b.dataset.hl]));
+  wire();
+}
+let rvScope = "all";     // Year in review: All / Movies / TV Shows
+
+// Overview sections fold up; all start closed each time the page loads.
+const secOpen = { review: false, imdb: false, wall: false };
+function secHead(key, title, summary, id = "") {
+  return `<button class="still-toggle sec-toggle" type="button" data-sec="${key}" aria-expanded="${secOpen[key]}">
+    <h2${id ? ` id="${id}"` : ""}>${esc(title)}</h2><span class="still-sum">${esc(summary)}</span><span class="chev" aria-hidden="true">▸</span></button>`;
+}
+function wireSec(el, key, rerender) {
+  el.querySelectorAll(`[data-sec="${key}"]`).forEach(b => b.onclick = () => { secOpen[key] = !secOpen[key]; rerender(); });
+}
+
+// ---------- You vs. IMDb (Overview) ----------
+let vsScope = "all";
+function renderVs() {
+  const el = $("#vsimdb"), y = state.year;
+  const ms = vsScope === "tv" ? [] : movies.filter(i => i.countYear === y), done = vsScope === "movies" ? [] : seasons.filter(i => i.countYear === y && i.state === "Finished");
+  const both = [...ms, ...done].filter(i => Number.isFinite(i.rating) && Number.isFinite(i.imdbRating));
+  const avgDiff = both.length ? both.reduce((t, i) => t + (i.rating - i.imdbRating) / both.length, 0) : 0;
+  const verdict = !both.length ? "nothing to compare yet" : Math.abs(avgDiff) < 0.15 ? "about the same as IMDb on average"
+    : `${Math.abs(avgDiff).toFixed(1)} ${avgDiff > 0 ? "higher" : "lower"} than IMDb on average`;
+  const head = secHead("imdb", "You vs. IMDb", verdict);
+  if (!secOpen.imdb) { el.innerHTML = head; wireSec(el, "imdb", renderVs); return; }
+  const versus = both.map(i => ({ i, diff: i.rating - i.imdbRating })).sort((p, q) => Math.abs(q.diff) - Math.abs(p.diff)).slice(0, 8);
+  const poster = i => `<button class="pbtn" type="button" ${openAttrs(i)} tabindex="-1" aria-hidden="true">${posterOk(i.poster) ? `<img class="thumb" src="${esc(i.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="thumb"></span>`}</button>`;
+  const label = i => `<button class="tlink" type="button" ${openAttrs(i)}>${esc(i.title)}</button>` + (i.kind === "season" ? ` <small>S${i.season}</small>` : "");
+  const higher = both.filter(i => i.rating > i.imdbRating).length, lower = both.filter(i => i.rating < i.imdbRating).length;
+  el.innerHTML = head + `<div class="card-head sec-sub"><p class="note">Your ratings against IMDb's for ${y}. Positive means you liked it more.</p>
+      <div class="tabs mini" role="tablist" aria-label="You vs. IMDb for">${[["all", "All"], ["movies", "Movies"], ["tv", "TV Shows"]]
+        .map(([k, n]) => `<button class="tab" role="tab" data-vs="${k}" aria-selected="${vsScope === k}">${n}</button>`).join("")}</div></div>
+    ${both.length ? `<p class="tiny" style="margin-bottom:10px">You rated ${plural(higher, "title")} higher than IMDb and ${fmt(lower)} lower. Biggest disagreements:</p>
+      <div class="rv-vs">${versus.map(({ i, diff }) => `<div class="rv-v">${poster(i)}<div><div>${label(i)}</div>
+        <div class="tiny">You ${i.rating} · IMDb ${i.imdbRating.toFixed(1)} · <b class="${diff > 0 ? "up" : "down"}">${diff > 0 ? "+" : ""}${diff.toFixed(1)}</b></div></div></div>`).join("")}</div>`
+      : `<div class="empty">${vsScope === "tv" ? "No finished TV seasons with an IMDb rating yet." : "Nothing rated with an IMDb rating yet."}</div>`}`;
+  wireSec(el, "imdb", renderVs);
+  el.querySelectorAll("[data-vs]").forEach(b => b.onclick = () => { vsScope = b.dataset.vs; renderVs(); });
 }
 
 // ---------- To Watch ----------
@@ -1567,29 +1776,81 @@ function renderKPIs() {
   const k = [
     ["Movies", fmt(ym.length)],
     [`TV seasons finished${dropped ? ` <span style="opacity:.75">(+${dropped} dropped)</span>` : ""}`, fmt(done)],
-    ["Watching now", fmt(seasons.filter(i => i.state === "Watching").length)],
+    ["Watching now", fmt(seasons.filter(i => i.state === "Watching").length + moviesWatching.length)],
     ["Average rating", rated.length ? avg.toFixed(1) : "–"],
   ];
   $("#kpis").innerHTML = k.map(([l, v]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div></div>`).join("");
 }
 
-function renderWatching() {
-  const el = $("#watching"), list = seasons.filter(i => i.state === "Watching").sort((a, b) => (a.start || 0) - (b.start || 0));
-  el.hidden = !list.length;
-  if (el.hidden) return;
+function watchingRows(list) {
   const today = parseISO(todayISO());
-  el.innerHTML = `<div class="w-head"><h2>Watching now</h2><span class="note">Finish or drop a season when you're done; it counts toward the year you finish it.</span></div>
-    <div class="wrows">${list.map(i => `<div class="wrow">
+  const since = d => d ? `started ${fmtDate(d, d.getFullYear() !== today.getFullYear())} · day ${daysBetween(d, today)}` : "started";
+  return `<div class="wrows">${list.map(i => `<div class="wrow">
       <button class="pbtn" type="button" ${openAttrs(i)} tabindex="-1" aria-hidden="true">${posterOk(i.poster) ? `<img class="thumb" src="${esc(i.poster)}" alt="" referrerpolicy="no-referrer">` : `<span class="thumb"></span>`}</button>
       <div class="meta"><div class="t"><button class="tlink" type="button" ${openAttrs(i)}>${esc(i.title)}</button></div>
-        <div class="s">Season ${i.season} · started ${fmtDate(i.start, i.start && i.start.getFullYear() !== today.getFullYear())}${i.start ? ` · day ${daysBetween(i.start, today)}` : ""}</div></div>
-      ${slug ? `<div class="acts"><button class="btn ghost" type="button" data-finish="${esc(i.title)}" data-season="${i.season}">Finish</button>
-        <button class="btn ghost" type="button" data-drop="${esc(i.title)}" data-season="${i.season}">Drop</button></div>
-        <button class="edit-btn" type="button" data-row="${i.row}" aria-label="Edit ${esc(i.title)} season ${i.season}" title="Edit or delete">✎</button>` : ""}
+        <div class="s">${i.kind === "movie" ? `Movie${i.year ? ` (${i.year})` : ""}` : `Season ${i.season}`} · ${since(i.start)}</div></div>
+      ${slug ? (i.kind === "movie"
+        ? `<div class="acts"><button class="btn ghost" type="button" data-mfinish="${i.row}">Finish</button>
+            <button class="btn ghost" type="button" data-mstop="${i.row}">Stop</button></div>`
+        : `<div class="acts"><button class="btn ghost" type="button" data-finish="${esc(i.title)}" data-season="${i.season}">Finish</button>
+            <button class="btn ghost" type="button" data-drop="${esc(i.title)}" data-season="${i.season}">Drop</button></div>
+          <button class="edit-btn" type="button" data-row="${i.row}" aria-label="Edit ${esc(i.title)} season ${i.season}" title="Edit or delete">✎</button>`) : ""}
     </div>`).join("")}</div>`;
+}
+function wireWatching(el) {
   el.querySelectorAll("[data-finish]").forEach(b => b.onclick = () => openFinish(b.dataset.finish, +b.dataset.season, "Finished"));
   el.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => openFinish(b.dataset.drop, +b.dataset.season, "Dropped"));
-  el.querySelectorAll(".edit-btn").forEach(b => b.onclick = () => openEdit(seasons[+b.dataset.row]));
+  el.querySelectorAll("[data-mfinish]").forEach(b => b.onclick = () => openFinishMovie(movieByRow(+b.dataset.mfinish), "Finished"));
+  el.querySelectorAll("[data-mstop]").forEach(b => b.onclick = () => openFinishMovie(movieByRow(+b.dataset.mstop), "Dropped"));
+  el.querySelectorAll(".edit-btn[data-row]").forEach(b => b.onclick = () => openEdit(seasons[+b.dataset.row]));
+}
+function renderWatching() {
+  const el = $("#watching");
+  const list = [...moviesWatching, ...seasons.filter(i => i.state === "Watching")].sort((a, b) => (a.start || 0) - (b.start || 0));
+  el.hidden = !list.length;
+  if (el.hidden) return;
+  const nm = list.filter(i => i.kind === "movie").length, nt = list.length - nm;
+  const sum = [nm ? plural(nm, "movie") : "", nt ? plural(nt, "TV show") : ""].filter(Boolean).join(" · ");
+  el.innerHTML = `<div class="w-head"><button class="still-toggle" type="button" aria-expanded="${nowOpen}" aria-controls="now-body">
+      <h2>Watching now</h2><span class="still-sum">${sum}</span><span class="chev" aria-hidden="true">▸</span></button>
+      ${nowOpen ? `<span class="note">Finish a movie or season when you're done; it counts toward the day you finish it.</span>` : ""}</div>`
+    + (nowOpen ? `<div id="now-body">${watchingRows(list)}</div>` : "");
+  el.classList.toggle("collapsed", !nowOpen);
+  el.querySelector(".still-toggle").onclick = () => { nowOpen = !nowOpen; renderWatching(); };
+  if (nowOpen) wireWatching(el);
+}
+let nowOpen = false;     // collapsed every time the page loads
+// "Still watching" at the top of the All, Movies and TV tabs: what you've started and not finished.
+// On All there are Movies / TV Shows tabs; the Movies and TV tabs show just their own kind.
+let stillTab = "", stillOpen = false;     // collapsed every time the page loads
+function renderWatchingMovies() {
+  const el = $("#watching-movies");
+  const lists = { movies: [...moviesWatching], tv: seasons.filter(i => i.state === "Watching") };
+  Object.values(lists).forEach(l => l.sort((a, b) => (a.start || 0) - (b.start || 0)));
+  const fixed = state.view === "movies" ? "movies" : state.view === "tv" ? "tv" : "";
+  if (!["all", "movies", "tv"].includes(state.view) || (fixed ? !lists[fixed].length : !lists.movies.length && !lists.tv.length)) { el.hidden = true; return; }
+  let tab = fixed || stillTab || (lists.movies.length ? "movies" : "tv");
+  if (!fixed && !lists[tab].length) tab = tab === "movies" ? "tv" : "movies";   // nothing on this side: show the other
+  el.hidden = false;
+  const n = k => lists[k].length;
+  const parts = (fixed ? [fixed] : ["movies", "tv"]).filter(k => n(k))
+    .map(k => k === "movies" ? plural(n(k), "movie") : plural(n(k), "TV show"));
+  const head = `<button class="still-toggle" type="button" aria-expanded="${stillOpen}" aria-controls="still-body">
+      <h2>Still watching</h2><span class="still-sum">${parts.join(" · ")}</span><span class="chev" aria-hidden="true">▸</span></button>`;
+  if (!stillOpen) {
+    el.innerHTML = `<div class="w-head">${head}</div>`;
+    el.querySelector(".still-toggle").onclick = () => { stillOpen = true; renderWatchingMovies(); };
+    return;
+  }
+  el.innerHTML = `<div class="w-head">${head}
+      ${fixed ? "" : `<div class="tabs mini" role="tablist" aria-label="Still watching">
+        <button class="tab" role="tab" data-still="movies" aria-selected="${tab === "movies"}">Movies<span class="tab-n">${n("movies") || ""}</span></button>
+        <button class="tab" role="tab" data-still="tv" aria-selected="${tab === "tv"}">TV Shows<span class="tab-n">${n("tv") || ""}</span></button></div>`}
+      <span class="note">${tab === "movies" ? `Not counted until you finish ${n("movies") === 1 ? "it" : "them"}.` : "Seasons count toward the year you finish them."}</span></div>`
+    + `<div id="still-body">${lists[tab].length ? watchingRows(lists[tab]) : `<p class="tiny">No ${tab === "movies" ? "movies" : "TV shows"} in progress.</p>`}</div>`;
+  wireWatching(el);
+  el.querySelector(".still-toggle").onclick = () => { stillOpen = false; renderWatchingMovies(); };
+  el.querySelectorAll("[data-still]").forEach(b => b.onclick = () => { stillTab = b.dataset.still; renderWatchingMovies(); });
 }
 
 function toggleFilter(dim, value, label) {
@@ -1652,7 +1913,7 @@ function renderList(view, all, items) {
           <button class="btn ghost" type="button" data-ldrop="${i.row}">Drop</button>` : ""}
           <button class="edit-btn" type="button" data-kind="${i.kind}" data-row="${i.row}" aria-label="Edit ${esc(i.title)}${i.kind === "season" ? " season " + i.season : ""}" title="Edit or delete">✎</button></div></td>` : ""}</tr>`).join("") ||
       `<tr><td colspan="${view.cols.length + (editable ? 1 : 0)}" style="color:var(--text-secondary);padding:16px 8px">Nothing matches.</td></tr>`}</tbody>`;
-  t.querySelectorAll(".edit-btn").forEach(b => b.onclick = () => openEdit(b.dataset.kind === "movie" ? movies[+b.dataset.row] : seasons[+b.dataset.row]));
+  t.querySelectorAll(".edit-btn").forEach(b => b.onclick = () => openEdit(b.dataset.kind === "movie" ? movieByRow(+b.dataset.row) : seasons[+b.dataset.row]));
   t.querySelectorAll("[data-lfinish]").forEach(b => b.onclick = () => { const i = seasons[+b.dataset.lfinish]; openFinish(i.title, i.season, "Finished"); });
   t.querySelectorAll("[data-ldrop]").forEach(b => b.onclick = () => { const i = seasons[+b.dataset.ldrop]; openFinish(i.title, i.season, "Dropped"); });
   t.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
@@ -1671,6 +1932,7 @@ function renderList(view, all, items) {
   $("#list-note").textContent = (q || f.size) ? `${rows.length} of ${all.length} shown`
     : `${curScope() === "movies" ? "In the order you logged them" : curScope() === "tv" ? "What you're watching, then newest finished" : "Newest first"}${narrow.matches ? "" : " · click a column to sort"} · click a bar in Overview to filter`;
   $("#search").placeholder = `Search ${view.title.toLowerCase()}…`;
+  renderWatchingMovies();
   // Phones hide the column headers, so sorting moves into a menu.
   const dateKeys = ["date", "start"], textKeys = ["title", "country", "status", "kind"];
   const opts = [["", curScope() === "movies" ? "Order logged" : "Newest first"]];
@@ -1700,9 +1962,10 @@ async function fetchText(path) {
   return r.text();
 }
 async function loadData() {
-  const [mt, tt, wt, st, gt, dt, jt, at] = await Promise.all([fetchText("data/movies.csv"), fetchText("data/tv.csv"),
+  const [mt, tt, wt, st, gt, dt, jt, at, nt, lt] = await Promise.all([fetchText("data/movies.csv"), fetchText("data/tv.csv"),
     fetchText("data/towatch.csv").catch(() => ""), fetchText("data/settings.json").catch(() => ""),
-    fetchText("data/suggestions.csv").catch(() => ""), fetchText("data/details.json").catch(() => ""), fetchText("data/jellyfin.json").catch(() => ""), fetchText("data/new-arrivals.csv").catch(() => "")]);
+    fetchText("data/suggestions.csv").catch(() => ""), fetchText("data/details.json").catch(() => ""), fetchText("data/jellyfin.json").catch(() => ""), fetchText("data/new-arrivals.csv").catch(() => ""),
+    fetchText("data/new-seasons.json").catch(() => ""), fetchText("data/lists.json").catch(() => "")]);
   arrivals = table(at).map(get => ({
     kind: "arrival", title: get("title"), type: get("type") === "TV" ? "TV" : "Movie", year: get("year"), imdb: get("imdb id"), tmdb: get("tmdb id"),
     poster: get("poster"), streaming: [...new Set(get("services").split(";").map(x => canonService(x)).filter(Boolean))],
@@ -1711,6 +1974,8 @@ async function loadData() {
     popularity: parseFloat(get("popularity")) || 0, week: parseISO(get("week")), jf: get("jellyfin id"), because: [],
   })).map(x => ({ ...x, key: x.tmdb ? `${x.type}:${x.tmdb}` : `jf:${x.jf}` }));
   try { jellyfin = JSON.parse(jt || "{}") || {}; } catch { jellyfin = {}; }
+  try { newSeasons = JSON.parse(nt || "{}") || {}; if (!newSeasons.shows) newSeasons.shows = {}; } catch { newSeasons = { shows: {} }; }
+  try { const lj = JSON.parse(lt || "{}"); lists = mergeLists(Array.isArray(lj.lists) ? lj.lists : []); } catch { lists = mergeLists([]); }
   try { details = JSON.parse(dt || "{}") || {}; } catch { details = {}; }
   suggestions = table(gt).map(get => ({
     kind: "suggest", title: get("title"), type: get("type") === "TV" ? "TV" : "Movie", year: get("year"), imdb: get("imdb id"), tmdb: get("tmdb id"),
@@ -1719,10 +1984,13 @@ async function loadData() {
     because: get("because").split(";").map(x => x.trim()).filter(Boolean), generated: parseISO(get("generated")),
   }));
   try { settings = JSON.parse(st || "{}"); if (!Array.isArray(settings.services)) settings.services = []; } catch { settings = { services: [] }; }
-  lastText = mt + "\u0000" + tt + "\u0000" + wt + "\u0000" + st + "\u0000" + gt + "\u0000" + dt + "\u0000" + jt + "\u0000" + at;
-  movies = toMovies(mt); seasons = toSeasons(tt); towatch = toToWatch(wt); buildHistory();
+  lastText = mt + "\u0000" + tt + "\u0000" + wt + "\u0000" + st + "\u0000" + gt + "\u0000" + dt + "\u0000" + jt + "\u0000" + at + "\u0000" + nt + "\u0000" + lt;
+  const allMovies = toMovies(mt);
+  movies = allMovies.filter(m => m.state !== "Watching");          // only finished movies count anywhere
+  moviesWatching = allMovies.filter(m => m.state === "Watching");
+  seasons = toSeasons(tt); towatch = toToWatch(wt); buildHistory();
   towatch.forEach(addJellyfin); suggestions.forEach(addJellyfin);
-  $("#updated").innerHTML = `${plural(movies.length, "movie")} · ${plural(seasons.length, "TV season")} logged<span class="hide-sm"> · refreshed ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>`;
+  $("#updated").textContent = `Refreshed ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   const uniq = a => [...new Set(a.filter(Boolean))].sort();
   $("#country-list").innerHTML = uniq([...movies, ...seasons].map(i => i.country)).map(c => `<option value="${esc(c)}">`).join("");
   $("#show-list").innerHTML = uniq(seasons.map(i => i.title)).map(c => `<option value="${esc(c)}">`).join("");
@@ -1750,7 +2018,15 @@ function getToken() {
     return t || "";
   } catch { return ""; }
 }
-const setToken = t => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {} };
+const setToken = t => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch {} syncManifest(); try { syncInstallUI(); } catch {} };
+// Installing is only offered once this device has the GitHub token (visitors just browse).
+// Without the manifest, browsers don't offer their own install button either.
+function syncManifest() {
+  const has = !!getToken(), link = document.querySelector('link[rel="manifest"]');
+  if (has && !link) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "manifest", href: "manifest.webmanifest" }));
+  if (!has && link) link.remove();
+}
+syncManifest();
 
 async function gh(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${slug}${path}`, {
@@ -1766,8 +2042,11 @@ const formBody = fields => fields.map(([k, v]) => `### ${k}\n\n${(v ?? "") === "
 const clean = v => String(v ?? "").replace(/[\r\n#]+/g, " ").replace(/\s+/g, " ").trim();
 
 async function submitIssue(title, label, fields, describe) {
-  const celebrate = /^Add (movie|TV|to watch): /.test(title);   // not for finishing a season, edits or deletes
-  if (celebrate) justAdded();                                    // right away, while it saves
+  const field = k => ((fields || []).find(f => f[0] === k) || [])[1];
+  const bye = /^Delete (movie|TV|to watch|list): /.test(title)
+    || (/^Finish (movie|TV): /.test(title) && /^(Stopped|Dropped)$/.test(field("Outcome") || ""));
+  const celebrate = bye || /^Add (movie|TV|to watch): /.test(title);   // not for finishing normally, or edits
+  if (celebrate) justAdded(bye);                                 // right away, while it saves
   let issue;
   try {
     issue = await gh("/issues", { method: "POST", body: JSON.stringify({ title, body: formBody(fields), ...(label ? { labels: [label] } : {}) }) });
@@ -1779,20 +2058,41 @@ async function submitIssue(title, label, fields, describe) {
 }
 
 // "I have to return some videotapes." (GIF) Shown for 3 seconds after adding a movie, TV season or To Watch title.
+// "Hasta la vista, baby." Played once (about 4 seconds) after deleting something, or dropping/stopping what you were watching.
+// It's a small video rather than a GIF: the same clip is 5 MB as a GIF and 0.2 MB as a video.
 const tapesImg = new Image();
-function justAdded() {
-  const d = $("#just-added");
+function justAdded(bye) {
+  const d = $("#just-added"), g = $("#tapes-gif"), v = $("#bye-vid");
+  clearTimeout(justAdded.t); afterGif = null;
+  g.hidden = !!bye; v.hidden = !bye; $("#magic-gif").hidden = true;
+  if (bye) { try { v.currentTime = 0; } catch {} v.play().catch(() => {}); }
+  else { v.pause(); g.src = "return-tapes.gif#" + Date.now(); }   // start the GIF from the beginning
+  d.setAttribute("aria-label", bye ? "Deleted" : "Added");
+  d.style.setProperty("--out-at", bye ? "3.9s" : "2.6s");
+  if (!d.open) d.showModal();
+  d.classList.remove("show"); void d.offsetWidth; d.classList.add("show");
+  justAdded.t = setTimeout(() => d.close(), bye ? 4300 : 3000);
+}
+// Shown for 3 seconds when someone without the GitHub token tries to add or change something; then the token setup opens.
+let afterGif = null;
+function magicWord(then) {
+  const d = $("#just-added"), m = $("#magic-gif");
   clearTimeout(justAdded.t);
-  const g = $("#tapes-gif"); g.src = "return-tapes.gif#" + Date.now();   // start the GIF from the beginning
+  $("#tapes-gif").hidden = true; $("#bye-vid").hidden = true; $("#bye-vid").pause();
+  m.hidden = false; m.src = "magic-word.gif#" + Date.now();
+  d.setAttribute("aria-label", "You didn't say the magic word");
+  d.style.setProperty("--out-at", "2.6s");
+  afterGif = then;
   if (!d.open) d.showModal();
   d.classList.remove("show"); void d.offsetWidth; d.classList.add("show");
   justAdded.t = setTimeout(() => d.close(), 3000);
 }
-function hideJustAdded() { clearTimeout(justAdded.t); if ($("#just-added").open) $("#just-added").close(); }
+function hideJustAdded() { clearTimeout(justAdded.t); $("#bye-vid").pause(); if ($("#just-added").open) $("#just-added").close(); }
+$("#just-added").addEventListener("close", () => { $("#bye-vid").pause(); const f = afterGif; afterGif = null; if (f) setTimeout(f, 0); });
 $("#just-added").addEventListener("click", hideJustAdded);
 $("#just-added").addEventListener("cancel", () => clearTimeout(justAdded.t));
 // Load the picture ahead of time so it appears instantly.
-(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { tapesImg.src = "return-tapes.gif"; });
+(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { tapesImg.src = "return-tapes.gif"; if (slug) $("#bye-vid").preload = "auto"; if (slug && !getToken()) new Image().src = "magic-word.gif"; });
 
 // Activity feed: follow the automation's comment, then wait for the redeploy.
 function follow(num, what) {
@@ -1836,7 +2136,9 @@ function follow(num, what) {
 // ---------- Dialogs ----------
 const dlg = $("#dlg"), tokenForm = $("#token-form"), addForm = $("#add-form"), finishForm = $("#finish-form"), servicesForm = $("#services-form");
 let pending = null;  // which form to show once a token exists
-function openDlg(which) {
+function openDlg(which, afterMagic) {
+  // No token on this device: "Ah ah ah, you didn't say the magic word!" first, then the token setup.
+  if (!getToken() && !afterMagic && !dlg.open) { pending = which; magicWord(() => openDlg(which, true)); return; }
   pending = which;
   [tokenForm, addForm, finishForm, servicesForm].forEach(f => f.hidden = true);
   document.querySelectorAll(".msg").forEach(m => m.hidden = true);
@@ -1868,6 +2170,10 @@ tokenForm.onsubmit = async e => {
 const kindRadios = addForm.querySelectorAll("input[name=kind]");
 const addKind = () => addForm.querySelector("input[name=kind]:checked").value;
 function syncAdd() {
+  const mw = $("#m-progress").value === "Watching" && !editing;
+  $("#m-done").hidden = mw; $("#m-started").hidden = !mw;
+  $("#m-progress-field").hidden = !!editing;
+  $("#t-year-field").hidden = !!editing;
   $("#movie-fields").hidden = addKind() !== "movie"; $("#tv-fields").hidden = addKind() !== "tv"; $("#towatch-fields").hidden = addKind() !== "towatch";
   const p = $("#t-progress").value;
   $("#t-done").hidden = p === "Watching";
@@ -1875,6 +2181,7 @@ function syncAdd() {
 }
 kindRadios.forEach(r => r.onchange = syncAdd);
 $("#t-progress").onchange = syncAdd;
+$("#m-progress").onchange = syncAdd;
 let seasonTouched = false;
 $("#t-season").oninput = () => { seasonTouched = true; };
 $("#t-show").oninput = () => {   // known show → suggest the next season
@@ -1911,7 +2218,7 @@ function showHistory() {
 $("#add-btn").onclick = () => {
   addForm.reset(); seasonTouched = false; statusTouched = false; setMode(null); $("#m-history").hidden = true;
   const t = todayISO();
-  ["#m-date", "#t-start", "#t-finish"].forEach(s => { $(s).value = t; $(s).max = t; });
+  ["#m-date", "#m-start", "#t-start", "#t-finish"].forEach(s => { $(s).value = t; $(s).max = t; });
   addForm.querySelector(`input[name=kind][value=${["towatch", "suggested", "newweek"].includes(state.view) ? "towatch" : curScope() === "tv" ? "tv" : "movie"}]`).checked = true;
   syncAdd(); openDlg(addForm);
 };
@@ -1919,7 +2226,7 @@ function openWatched(item) {
   if (!item) return;
   addForm.reset(); seasonTouched = true; setMode(null, item);
   const t = todayISO();
-  ["#m-date", "#t-start", "#t-finish"].forEach(s => { $(s).value = t; $(s).max = t; });
+  ["#m-date", "#m-start", "#t-start", "#t-finish"].forEach(s => { $(s).value = t; $(s).max = t; });
   if (item.type === "TV") {
     addForm.querySelector("input[name=kind][value=tv]").checked = true;
     $("#t-show").value = item.title; $("#t-season").value = 1; $("#t-progress").value = "Watching";
@@ -1944,14 +2251,21 @@ addForm.onsubmit = async e => {
   if (addKind() === "movie") {
     const name = clean($("#m-name").value), rating = clean($("#m-rating").value), date = $("#m-date").value || (editing ? "" : today),
           year = clean($("#m-year").value), imdb = clean($("#m-imdb").value);
+    const started = !editing && $("#m-progress").value === "Watching", start = $("#m-start").value || today;
     if (!name) return err(msg, "Enter a movie name.");
-    if (badRating(rating, true)) return err(msg, "Rating should be a number from 0 to 10.");
-    if (date > today) return err(msg, "Date watched can't be in the future.");
+    if (started) {
+      if (start > today) return err(msg, "The start date can't be in the future.");
+      if (moviesWatching.some(m => m.title.toLowerCase() === name.toLowerCase())) return err(msg, `You're already watching ${esc(name)}. Use Finish under Watching now.`);
+    } else {
+      if (badRating(rating, true)) return err(msg, "Rating should be a number from 0 to 10.");
+      if (date > today) return err(msg, "Date watched can't be in the future.");
+    }
     if (year && !/^\d{4}$/.test(year)) return err(msg, "Release year should be 4 digits, or blank.");
     if (imdb && !/tt\d{5,}/.test(imdb)) return err(msg, "That IMDb link should contain an ID like tt0111161.");
     title = `${editing ? "Edit" : "Add"} movie: ${name}`; label = editing ? null : "add-movie"; what = name;
-    fields = [["Movie Name", name], ["Rating", rating], ["Date Watched", date], ["Year", year],
+    fields = [["Movie Name", name], ["Rating", started ? "" : rating], ["Date Watched", started ? "" : date], ["Year", year],
               ["Country of Origin", clean($("#m-country").value)], ["Watch Status", $("#m-status").value], ["IMDb Link", imdb]];
+    if (started) fields.push(["Progress", "Watching"], ["Start Date", start]);
   } else if (addKind() === "towatch") {
     const name = clean($("#w-title").value), type = $("#w-type").value, year = clean($("#w-year").value), imdb = clean($("#w-imdb").value);
     if (!name) return err(msg, "Enter a title.");
@@ -1965,7 +2279,9 @@ addForm.onsubmit = async e => {
   } else {
     const show = clean($("#t-show").value), season = clean($("#t-season").value), progress = $("#t-progress").value,
           start = $("#t-start").value || today, finish = $("#t-finish").value || today, rating = clean($("#t-rating").value), imdb = clean($("#t-imdb").value);
+    const tYear = editing ? "" : clean($("#t-year").value);
     if (!show) return err(msg, "Enter the show's name.");
+    if (tYear && !/^\d{4}$/.test(tYear)) return err(msg, "Year should be the 4-digit year the show first aired, or blank.");
     if (!/^\d{1,3}$/.test(season) || +season < 1) return err(msg, "Season should be a number like 1 or 2.");
     if (start > today) return err(msg, "Start date can't be in the future.");
     if (progress === "Watching" && seasons.some(i => i !== editing && i.state === "Watching" && i.title.toLowerCase() === show.toLowerCase() && i.season === +season))
@@ -1980,6 +2296,7 @@ addForm.onsubmit = async e => {
     fields = [["Show", show], ["Season", String(+season)], ["Progress", progress], ["Start Date", start],
               ["Finish Date", progress === "Watching" ? "" : finish], ["Rating", progress === "Watching" ? "" : rating],
               ["Watch Status", $("#t-status").value], ["Country of Origin", clean($("#t-country").value)], ["IMDb Link", imdb]];
+    if (tYear) fields.push(["Year", tYear]);
   }
   if (editing) fields.push(["Row", String(editing.row)], ["Original", JSON.stringify(editing.orig)]);
   if (fromWatch) fields.push(["From To Watch", JSON.stringify(fromWatch.orig)], ["To Watch Row", String(fromWatch.row)]);
@@ -1995,7 +2312,7 @@ function openEdit(item) {
   if (!item) return;
   addForm.reset(); seasonTouched = true; setMode(item);
   const t = todayISO();
-  ["#m-date", "#t-start", "#t-finish"].forEach(s => { $(s).max = t; });
+  ["#m-date", "#m-start", "#t-start", "#t-finish"].forEach(s => { $(s).max = t; });
   addForm.querySelector(`input[name=kind][value=${item.kind === "movie" ? "movie" : item.kind === "towatch" ? "towatch" : "tv"}]`).checked = true;
   const num = v => Number.isFinite(v) ? String(v) : "";
   if (item.kind === "towatch") {
@@ -2063,6 +2380,15 @@ servicesForm.onsubmit = async e => {
 let finishing = null;
 function syncFinish() {
   const o = finishForm.querySelector("input[name=outcome]:checked").value;
+  if (finishing && finishing.movie) {        // a movie: Finish (rating + date) or Stop watching (removes it)
+    const m = finishing.movie, stop = o === "Dropped", d = parseISO($("#f-date").value);
+    finishForm.querySelector(".row2").hidden = stop;
+    $("#f-rating-hint").textContent = "1–10";
+    $("#f-note").textContent = stop ? `Removes ${m.title} from Watching now. Nothing is logged.`
+      : m.start && d ? `Started ${fmtDate(m.start, true)}${daysBetween(m.start, d) > 1 ? ` · ${plural(daysBetween(m.start, d), "day")}` : ""}. Counts toward ${fmtDate(d, true)}.` : "";
+    return;
+  }
+  finishForm.querySelector(".row2").hidden = false;
   $("#f-rating-hint").textContent = o === "Dropped" ? "optional" : "1–10";
   const s = finishing && seasons.find(i => i.state === "Watching" && i.title === finishing.show && i.season === finishing.season);
   const d = parseISO($("#f-date").value);
@@ -2070,7 +2396,19 @@ function syncFinish() {
 }
 finishForm.querySelectorAll("input[name=outcome]").forEach(r => r.onchange = syncFinish);
 $("#f-date").oninput = syncFinish;
+function openFinishMovie(m, outcome) {
+  if (!m) return;
+  finishing = { movie: m };
+  finishForm.reset();
+  $("#f-title").textContent = `${m.title}${m.year ? ` (${m.year})` : ""}`;
+  finishForm.querySelector("input[name=outcome][value=Dropped] + span").textContent = "Stop watching";
+  finishForm.querySelector(`input[name=outcome][value=${outcome}]`).checked = true;
+  const t = todayISO(); $("#f-date").value = t; $("#f-date").max = t;
+  $("#f-date").min = m.start ? `${m.start.getFullYear()}-${pad(m.start.getMonth() + 1)}-${pad(m.start.getDate())}` : "";
+  syncFinish(); openDlg(finishForm);
+}
 function openFinish(show, season, outcome) {
+  finishForm.querySelector("input[name=outcome][value=Dropped] + span").textContent = "Dropped";
   finishing = { show, season };
   finishForm.reset();
   $("#f-title").textContent = `${show} · Season ${season}`;
@@ -2084,9 +2422,23 @@ finishForm.onsubmit = async e => {
   e.preventDefault();
   const msg = $("#finish-msg"), btn = finishForm.querySelector("button[type=submit]");
   const outcome = finishForm.querySelector("input[name=outcome]:checked").value, date = $("#f-date").value || todayISO(), rating = clean($("#f-rating").value);
-  if (date > todayISO()) return err(msg, "The date can't be in the future.");
-  if ($("#f-date").min && date < $("#f-date").min) return err(msg, "That's before you started this season.");
+  const stopping = finishing.movie && outcome === "Dropped";      // stopping a movie keeps no date
+  if (!stopping && date > todayISO()) return err(msg, "The date can't be in the future.");
+  if (!stopping && $("#f-date").min && date < $("#f-date").min) return err(msg, `That's before you started ${finishing.movie ? "it" : "this season"}.`);
   if (badRating(rating, outcome === "Finished")) return err(msg, outcome === "Finished" ? "Add a rating from 0 to 10." : "Rating should be a number from 0 to 10, or blank.");
+  if (finishing.movie) {
+    const m = finishing.movie, stop = outcome === "Dropped";
+    if (!stop && badRating(rating, true)) return err(msg, "Add a rating from 0 to 10.");
+    btn.disabled = true; err(msg, "");
+    try {
+      await submitIssue(`Finish movie: ${m.title}`, null,
+        [["Movie Name", m.title], ["Outcome", stop ? "Stopped" : "Finished"], ["Finish Date", stop ? "" : date], ["Rating", stop ? "" : rating], ["Row", String(m.row)]],
+        stop ? `stopping ${m.title}` : m.title);
+      dlg.close();
+    } catch (ex) { handleGhError(ex, msg); }
+    finally { btn.disabled = false; }
+    return;
+  }
   const { show, season } = finishing;
   btn.disabled = true; err(msg, "");
   try {
@@ -2111,8 +2463,13 @@ function openAttrs(i) {
   return `data-dk="${esc(i.kind)}" data-dr="${esc(ref)}" aria-label="Details for ${esc(i.title)}"`;
 }
 function itemFrom(kind, ref) {
-  return kind === "movie" ? movies[+ref] : kind === "season" ? seasons[+ref] : kind === "towatch" ? towatch[+ref]
-    : kind === "suggest" ? suggestions.find(s => s.tmdb === ref) : kind === "arrival" ? arrivals.find(a => a.key === ref) : null;
+  return kind === "movie" ? movieByRow(+ref) : kind === "season" ? seasons[+ref] : kind === "towatch" ? towatch[+ref]
+    : kind === "suggest" ? suggestions.find(s => s.tmdb === ref) : kind === "arrival" ? arrivals.find(a => a.key === ref)
+    : kind === "listitem" ? listItemAt(ref) : null;
+}
+function listItemAt(ref) {
+  const [id, idx] = String(ref).split("|"), l = lists.find(x => x.id === id), x = l && l.items[+idx];
+  return x ? { ...x, kind: "listitem", list: l.name } : null;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-dk]");
@@ -2171,6 +2528,10 @@ function openDetail(i) {
   });
   if (listed) history.push(`<li><span>On your To Watch list${listed.added ? ` since ${esc(plainDate(listed.added))}` : ""}${listed.next ? ` · <span class="nextup" style="margin-left:0">★ Next up</span>` : ""}${listed.notes ? ` · ${esc(listed.notes)}` : ""}</span>
     ${editable ? `<button class="edit-btn" type="button" data-dedit="towatch:${listed.row}" aria-label="Edit To Watch entry" title="Edit or delete">✎</button>` : ""}</li>`);
+  const ns = tv ? nsFor(i) : null;
+  if (ns) history.push(`<li><span>🆕 <b>Season ${ns.season}</b> ${esc(nsWhen(ns))}</span>${editable && ns.status === "out" ? `<button class="btn ghost" type="button" data-dstart>Start S${ns.season}</button>` : ""}</li>`);
+  const inLists = lists.filter(l => l.items.some(x => sameListItem(x, i)));
+  if (inLists.length) history.push(`<li><span>On ${inLists.length === 1 ? "your list" : "your lists"} ${inLists.map(l => `<button class="who" type="button" data-dlist="${esc(l.id)}">${esc(l.name)}</button>`).join(", ")}</span></li>`);
   if (!logs.length && !listed && sugg) history.push(sugg.kind === "arrival"
     ? `<li><span>New on ${esc(sugg.newOn.join(", "))} ${sugg.newOn.includes(JF) ? "" : "this week"}${Number.isFinite(sugg.tmdbRating) && sugg.votes ? ` · TMDB ★ ${sugg.tmdbRating.toFixed(1)}` : ""}</span></li>`
     : `<li><span>Suggested for you${sugg.because.length ? ` because you liked ${esc(sugg.because.join(", "))}` : ""}</span></li>`);
@@ -2186,6 +2547,8 @@ function openDetail(i) {
     ? `<button class="btn" type="button" data-darr="${esc(sugg.key)}">+ To Watch</button>`
     : `<button class="btn" type="button" data-dsugg="${esc(sugg.tmdb)}">+ To Watch</button>`);
   if (editable && !listed && logs.length && !tv) acts.push(`<button class="btn ghost" type="button" data-dagain>+ To Watch (rewatch)</button>`);
+  if (editable && !listed && !sugg && !logs.length) acts.push(`<button class="btn" type="button" data-dnew>+ To Watch</button>`);
+  if (editable) acts.push(`<button class="btn ghost" type="button" data-dtolist>＋ List</button>`);
 
   $("#detail-body").innerHTML = `<div class="dt">
     <div class="dt-poster">${poster ? `<img src="${esc(poster)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thumb'}))">` : `<span class="thumb"></span>`}</div>
@@ -2199,7 +2562,7 @@ function openDetail(i) {
         ${cast.length ? `<dt>Cast</dt><dd>${who(cast.slice(0, 8))}</dd>` : ""}
         ${rated.length || imdbRating ? `<dt>Ratings</dt><dd>${rated.length ? `You: ${rated.map(x => x.rating).join(", ")}` : ""}${rated.length && imdbRating ? " · " : ""}${imdbRating ? `IMDb: ${imdbRating}` : ""}</dd>` : ""}
       </dl>
-      ${history.length ? `<div class="dt-sec"><h3>${logs.length || listed ? "Your history" : "Why it's here"}</h3><ul>${history.join("")}</ul></div>` : ""}
+      ${history.length ? `<div class="dt-sec"><h3>${logs.length || listed ? "Your history" : sugg ? "Why it's here" : "In WatchLog"}</h3><ul>${history.join("")}</ul></div>` : ""}
       ${badges ? `<div class="dt-sec"><h3>Streaming on</h3>${badges}</div>` : ""}
       <div class="dt-links">
         ${d.trailer ? `<a class="btn ghost" href="${esc(d.trailer)}" target="_blank" rel="noopener">▶ Trailer</a>` : ""}
@@ -2219,6 +2582,18 @@ function openDetail(i) {
   box.querySelectorAll("[data-dwatched]").forEach(b => b.onclick = () => { close(); closeOverlays(); openWatched(towatch[+b.dataset.dwatched]); });
   box.querySelectorAll("[data-dsugg]").forEach(b => b.onclick = async () => { await actOnSuggestion(b.dataset.dsugg, "add", b); b.textContent = "Added ✓"; });
   box.querySelectorAll("[data-darr]").forEach(b => b.onclick = async () => { await actOnArrival(b.dataset.darr, "add", b); b.textContent = "Added ✓"; });
+  box.querySelectorAll("[data-dstart]").forEach(b => b.onclick = () => { close(); closeOverlays(); startSeason(ns); });
+  box.querySelectorAll("[data-dtolist]").forEach(b => b.onclick = () => openToList(i));
+  box.querySelectorAll("[data-dlist]").forEach(b => b.onclick = () => { close(); closeOverlays(); openListId = b.dataset.dlist; listFilter = "all"; state.view = "lists"; render(); window.scrollTo({ top: 0 }); });
+  box.querySelectorAll("[data-dnew]").forEach(b => b.onclick = async () => {
+    if (!getToken()) { close(); openDlg(addForm); return; }
+    b.disabled = true;
+    try {
+      await submitIssue(`Add to watch: ${i.title}`, null, [["Title", i.title], ["Type", tv ? "TV" : "Movie"], ["Year", String(year || "").slice(0, 4)],
+        ["Notes", ""], ["IMDb Link", imdb || ""], ["Priority", "none"], ...(i.tmdb ? [["TMDB ID", String(i.tmdb)]] : [])], `${i.title} (to your list)`);
+      b.textContent = "Added ✓";
+    } catch (ex) { b.disabled = false; alertBox(`Couldn't add ${esc(i.title)}: ${esc(ex.message)}`); }
+  });
   box.querySelectorAll("[data-dagain]").forEach(b => b.onclick = async () => {
     if (!getToken()) { close(); openDlg(addForm); return; }
     b.disabled = true;
@@ -2233,6 +2608,400 @@ function openDetail(i) {
   $("#dt-title").focus({ preventScroll: true });
 }
 detailDlg.addEventListener("click", e => { if (e.target === detailDlg) detailDlg.close(); });
+
+// ---------- New seasons (checked daily by the refresh workflow) ----------
+let newSeasons = { shows: {} };
+const NS_HIDE = "watchlog-ns-hide";
+const nsHidden = () => { try { return new Set(JSON.parse(localStorage.getItem(NS_HIDE) || "[]")); } catch { return new Set(); } };
+const nsId = e => `${e.imdb || e.show}:${e.season}`;
+function newSeasonList() {
+  const hide = nsHidden(), have = (e, n) => seasons.some(s => s.season >= n && sameShow(s, { imdb: e.imdb, title: e.show }));
+  return Object.values(newSeasons.shows || {})
+    .filter(e => e.upcoming && !hide.has(nsId(e)) && !have(e, e.season))   // only seasons seen coming; started since the last check: gone
+    .sort((a, b) => (a.status !== "out") - (b.status !== "out") || (a.status === "out" ? (b.date || "").localeCompare(a.date || "") : (a.date || "9").localeCompare(b.date || "9")));
+}
+const nsFor = i => newSeasonList().find(e => sameShow({ imdb: e.imdb, title: e.show }, i));
+function nsWhen(e) {
+  const d = e.date ? parseISO(e.date) : null;
+  if (e.status === "out") return `out ${d && (parseISO(todayISO()) - d) / 86400000 < 1 ? "today" : d ? `since ${fmtDate(d, d.getFullYear() !== new Date().getFullYear())}` : "now"}`;
+  if (e.status === "dated") return `premieres ${fmtDate(d, d.getFullYear() !== new Date().getFullYear())}`;
+  return "announced, no date yet";
+}
+function nsItem(e) {       // the show as an item the detail panel understands
+  const logged = seasons.filter(s => sameShow(s, { imdb: e.imdb, title: e.show })).sort((a, b) => b.season - a.season);
+  return logged[0] || { kind: "listitem", type: "TV", title: e.show, imdb: e.imdb, poster: e.poster };
+}
+function renderNewSeasons() {
+  const el = $("#new-seasons"), list = newSeasonList(), out = list.filter(e => e.status === "out").length;
+  $("#ns-count").textContent = out ? String(out) : "";
+  if (!["all", "tv"].includes(state.view) || !list.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<div class="ns-head"><h2>New seasons</h2><span class="note">of shows you watch · checked daily</span></div>
+    <div class="ns-row">${list.map(e => `<div class="ns ${e.status === "out" ? "is-out" : ""}">
+      <button class="pbtn" type="button" data-ns="${esc(nsId(e))}" aria-label="Details for ${esc(e.show)}">${posterOk(e.poster) ? `<img src="${esc(e.poster)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="thumb"></span>`}</button>
+      <div class="ns-t"><button class="tlink" type="button" data-ns="${esc(nsId(e))}">${esc(e.show)}</button>
+        <small><b>Season ${e.season}</b>${e.newer > 1 ? ` (+${e.newer - 1} more)` : ""} · ${esc(nsWhen(e))}</small>
+        <span class="ns-a">${slug && e.status === "out" ? `<button class="btn ghost" type="button" data-nsstart="${esc(nsId(e))}">Start S${e.season}</button>` : ""}
+          <button class="link" type="button" data-nshide="${esc(nsId(e))}" title="Hide this alert on this device">Hide</button></span></div>
+    </div>`).join("")}</div>`;
+  const byId = id => list.find(e => nsId(e) === id);
+  el.querySelectorAll("[data-ns]").forEach(b => b.onclick = () => openDetail(nsItem(byId(b.dataset.ns))));
+  el.querySelectorAll("[data-nsstart]").forEach(b => b.onclick = () => startSeason(byId(b.dataset.nsstart)));
+  el.querySelectorAll("[data-nshide]").forEach(b => b.onclick = () => {
+    const h = nsHidden(); h.add(b.dataset.nshide);
+    try { localStorage.setItem(NS_HIDE, JSON.stringify([...h])); } catch {}
+    renderNewSeasons();
+  });
+}
+function startSeason(e) {
+  if (!e) return;
+  $("#add-btn").onclick();
+  addForm.querySelector("input[name=kind][value=tv]").checked = true;
+  $("#t-show").value = e.show; $("#t-season").value = e.season; seasonTouched = true;
+  $("#t-progress").value = "Watching"; $("#t-imdb").value = e.imdb || "";
+  syncAdd();
+}
+
+// ---------- Poster wall (Overview) ----------
+let wallScope = "all";
+function renderWall() {
+  const y = state.year;
+  const mv = wallScope !== "tv" ? movies.filter(m => m.countYear === y).map(m => ({ i: m, d: m.date })) : [];
+  const tv = wallScope !== "movies" ? seasons.filter(s => s.countYear === y && s.state === "Finished").map(s => ({ i: s, d: s.finish })) : [];
+  // Undated titles (logged before dates were kept) come first, in the order they were logged.
+  const all = [...mv, ...tv].sort((a, b) => (a.d ? +a.d : -Infinity) - (b.d ? +b.d : -Infinity) || (a.d ? 0 : a.i.row - b.i.row) || a.i.title.localeCompare(b.i.title));
+  document.querySelectorAll(".tab[data-wall]").forEach(t => t.setAttribute("aria-selected", String(t.dataset.wall === wallScope)));
+  $("#wall-title").textContent = `Poster wall · ${y}`;
+  $("#wall-sum").textContent = all.length ? plural(all.length, wallScope === "tv" ? "season" : wallScope === "movies" ? "movie" : "title") : "nothing yet";
+  $("#wall-note").textContent = all.length ? `${plural(all.length, wallScope === "tv" ? "season" : wallScope === "movies" ? "movie" : "title")}, in the order you watched them` : "";
+  if (!all.length) { $("#wall-grid").innerHTML = `<div class="sg-empty">Nothing ${wallScope === "tv" ? "finished" : "watched"} in ${y} yet.</div>`; return; }
+  const groups = new Map();
+  all.forEach(x => { const k = x.d ? x.d.getMonth() : -1; groups.has(k) || groups.set(k, []); groups.get(k).push(x); });
+  const tile = ({ i, d }) => {
+    const label = `${i.title}${i.kind === "season" ? ` · S${i.season}` : ""}${d ? ` · ${fmtDate(d)}` : ""}${Number.isFinite(i.rating) ? ` · ★ ${i.rating}` : ""}`;
+    return `<button class="wtile" type="button" ${openAttrs(i)} title="${esc(label)}">${posterOk(i.poster)
+      ? `<img src="${esc(i.poster)}" alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'wph',textContent:this.alt}))">`
+      : `<span class="wph">${esc(i.title)}</span>`}${i.kind === "season" ? `<span class="wbadge">S${i.season}</span>` : ""}</button>`;
+  };
+  // Each month folds up. This month starts open (for past years, the last month); the rest start closed.
+  const key = m => `${y}:${m}`, months = [...groups.keys()];
+  if (!wallOpen.has(y)) wallOpen.set(y, new Set([key(y === new Date().getFullYear() ? new Date().getMonth() : months[months.length - 1])]));
+  const open = wallOpen.get(y), allOpen = months.every(m => open.has(key(m)));
+  $("#wall-grid").innerHTML = (months.length > 1 ? `<button class="link wall-all" type="button" data-wallall>${allOpen ? "Collapse all" : "Expand all"}</button>` : "")
+    + [...groups].map(([m, xs]) => { const on = open.has(key(m));
+      return `<div class="wmonth"><button class="still-toggle wm-toggle" type="button" aria-expanded="${on}" data-wm="${m}">
+        <h3>${m < 0 ? "No date" : MONTHS_LONG[m]}</h3><span class="still-sum">${plural(xs.length, "title")}${m < 0 ? ", in the order you logged them" : ""}</span>
+        <span class="chev" aria-hidden="true">▸</span></button>
+      ${on ? `<div class="wgrid">${xs.map(tile).join("")}</div>` : ""}</div>`; }).join("");
+  $("#wall-grid").querySelectorAll("[data-wm]").forEach(b => b.onclick = () => {
+    const k = key(+b.dataset.wm); open.has(k) ? open.delete(k) : open.add(k); renderWall(); });
+  const ab = $("#wall-grid [data-wallall]");
+  if (ab) ab.onclick = () => { if (allOpen) open.clear(); else months.forEach(m => open.add(key(m))); renderWall(); };
+}
+const wallOpen = new Map();     // year -> open months
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+document.querySelectorAll(".tab[data-wall]").forEach(b => b.onclick = () => { wallScope = b.dataset.wall; renderWall(); });
+$("#wall-toggle").onclick = () => {
+  const open = $("#wall").classList.toggle("collapsed") === false;
+  $("#wall-toggle").setAttribute("aria-expanded", String(open));
+};
+// Breakdown starts collapsed every time the page loads.
+$("#charts-toggle").onclick = () => {
+  const open = $("#charts").classList.toggle("collapsed") === false;
+  $("#charts-toggle").setAttribute("aria-expanded", String(open));
+};
+
+// ---------- Lists ----------
+// data/lists.json, changed through "Save list" issues. Each save sends the whole list with a timestamp ("rev");
+// until the site redeploys, the page shows your change from what it kept in this browser.
+let lists = [], listFilter = "all", listSort = "order", listEditing = false;
+const LP_KEY = "watchlog-lists-pending";
+const lpGet = () => { try { return JSON.parse(localStorage.getItem(LP_KEY) || "{}") || {}; } catch { return {}; } };
+const lpSet = v => { try { localStorage.setItem(LP_KEY, JSON.stringify(v)); } catch {} };
+function mergeLists(server) {
+  const pend = lpGet(), out = server.map(l => ({ ...l, items: (l.items || []).map(x => ({ ...x })) }));
+  for (const [id, p] of Object.entries(pend)) {
+    const cur = out.find(l => l.id === id);
+    if ((cur && +(cur.rev || 0) >= p.rev) || Date.now() - p.rev > 30 * 60000) { delete pend[id]; continue; }   // saved, or gave up
+    if (p.deleted) { if (cur) out.splice(out.indexOf(cur), 1); else delete pend[id]; continue; }
+    if (cur) Object.assign(cur, p.list); else out.push(p.list);
+  }
+  lpSet(pend);
+  return out;
+}
+const listTV = x => x.type === "TV";
+function itemState(x) {     // "done" | "watching" | ""
+  if (listTV(x)) {
+    const ss = seasons.filter(s => sameShow(s, x));
+    return ss.some(s => s.state === "Watching") ? "watching" : ss.some(s => s.state === "Finished") ? "done" : "";
+  }
+  return movies.some(m => sameMovie(m, x)) ? "done" : moviesWatching.some(m => sameMovie(m, x)) ? "watching" : "";
+}
+const listProgress = l => { const n = l.items.length, d = l.items.filter(x => itemState(x) === "done").length; return { n, d, pct: n ? Math.round(d / n * 100) : 0 }; };
+function listPoster(x) {
+  if (posterOk(x.poster)) return x.poster;
+  const { logs, listed, sugg } = related(x);
+  const hit = [...logs, listed, sugg].find(y => y && posterOk(y.poster));
+  return hit ? hit.poster : "";
+}
+function listSlugFor(name) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "list";
+  let id = base, n = 2;
+  while (lists.some(l => l.id === id)) id = `${base}-${n++}`;
+  return id;
+}
+// Change a list: shown right away, sent as a "Save list" issue, undone if sending fails.
+// `change` gets the list as it is now (so quick changes in a row build on each other) and returns the new version.
+async function saveList(id, change, what) {
+  const before = lists.find(x => x.id === id) || null, beforeLists = lists, pendBefore = lpGet();
+  const next = change(before ? { ...before, items: before.items.map(x => ({ ...x })) } : null);
+  const rev = Math.max(Date.now(), +(before && before.rev || 0) + 1);
+  const list = { ...next, rev };
+  lists = before ? lists.map(x => x === before ? list : x) : [...lists, list];
+  const pend = lpGet(); pend[list.id] = { rev, list }; lpSet(pend);
+  render();
+  const payload = list.items.map(x => { const o = { title: x.title, type: x.type }; ["year", "imdb", "tmdb"].forEach(k => x[k] && (o[k] = x[k]));
+    if (x.fresh && posterOk(x.poster)) o.poster = x.poster; return o; });
+  try {
+    await submitIssue(`Save list: ${list.name}`, null, [["List ID", list.id], ["Name", list.name], ["Note", clean(list.note || "")],
+      ["Rev", String(rev)], ["Items", JSON.stringify(payload).replace(/#/g, "")]], what || `${list.name} (list)`);
+  } catch (ex) {
+    if (lists.find(x => x.id === id) === list || (!before && lists.includes(list))) { lists = beforeLists; lpSet(pendBefore); render(); }
+    throw ex;
+  }
+}
+async function deleteList(l) {
+  await submitIssue(`Delete list: ${l.name}`, null, [["List ID", l.id]], `${l.name} (deleting list)`);
+  const pend = lpGet(); pend[l.id] = { rev: Date.now(), deleted: true }; lpSet(pend);
+  lists = lists.filter(x => x.id !== l.id);
+  if (openListId === l.id) openListId = null;
+  render();
+}
+const sameListItem = (x, i) => listTV(x) === isTVItem(i) && (listTV(x) ? sameShow(x, i) : sameMovie(x, i));
+function asListItem(i) {
+  const tv = isTVItem(i), { logs, listed, sugg } = related(i);
+  const all = [i, ...logs, listed, sugg].filter(Boolean);
+  const pick = f => { for (const x of all) { const v = f(x); if (v) return v; } return ""; };
+  return { title: i.title, type: tv ? "TV" : "Movie", year: String(tv ? (pick(x => String(x.aired || x.year || "").slice(0, 4))) : pick(x => x.year) || ""),
+    imdb: pick(x => /^tt\d+$/.test(x.imdb || "") ? x.imdb : ""), tmdb: pick(x => x.tmdb && /^\d+$/.test(x.tmdb) ? x.tmdb : ""),
+    poster: pick(x => posterOk(x.poster) ? x.poster : ""), fresh: true };
+}
+
+function renderLists() {
+  const box = $("#ls-body"), l = lists.find(x => x.id === openListId);
+  if (!l) { openListId = null; renderListIndex(box); } else renderListPage(box, l);
+}
+function renderListIndex(box) {
+  const card = l => {
+    const p = listProgress(l), posters = l.items.map(listPoster).filter(Boolean).slice(0, 4);
+    return `<button class="lcard" type="button" data-lopen="${esc(l.id)}">
+      <span class="lstack">${posters.length ? posters.map(src => `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join("") : `<span class="thumb"></span>`}</span>
+      <span class="lmeta"><b>${esc(l.name)}</b>${l.note ? `<small>${esc(l.note)}</small>` : ""}
+        <span class="lbar" role="img" aria-label="${p.d} of ${p.n} watched"><span style="width:${p.pct}%"></span></span>
+        <small>${p.n ? `${p.d} of ${plural(p.n, "title")} watched` : "Empty"}${p.n && p.d === p.n ? " · done 🎉" : ""}</small></span></button>`;
+  };
+  box.innerHTML = `<div class="card-head"><div><h2>Lists</h2><p class="note">Your own collections, like a marathon or a theme. Add titles from any title's details (＋ List) or here.</p></div>
+      ${slug ? `<button class="btn" type="button" id="ls-new">＋ New list</button>` : ""}</div>
+    ${lists.length ? `<div class="lgrid">${lists.map(card).join("")}</div>` : `<div class="sg-empty">No lists yet.${slug ? " Click <b>＋ New list</b> to make one, e.g. <i>Bond marathon</i> or <i>Comedy specials</i>." : ""}</div>`}`;
+  box.querySelectorAll("[data-lopen]").forEach(b => b.onclick = () => { openListId = b.dataset.lopen; listFilter = "all"; listEditing = false; render(); window.scrollTo({ top: 0 }); });
+  const nb = $("#ls-new"); if (nb) nb.onclick = () => openListDlg(null);
+}
+function renderListPage(box, l) {
+  const p = listProgress(l);
+  let items = l.items.map((x, idx) => ({ x, idx, st: itemState(x) }));
+  const counts = { all: items.length, todo: items.filter(y => y.st !== "done").length, done: items.filter(y => y.st === "done").length };
+  if (listFilter === "todo") items = items.filter(y => y.st !== "done");
+  if (listFilter === "done") items = items.filter(y => y.st === "done");
+  if (listSort === "year") items.sort((a, b) => (+a.x.year || 9999) - (+b.x.year || 9999));
+  if (listSort === "title") items.sort((a, b) => normTitle(a.x.title).localeCompare(normTitle(b.x.title)));
+  const tile = ({ x, idx, st }) => {
+    const src = listPoster(x);
+    return `<div class="ltile ${st ? "st-" + st : ""}">
+      <button class="pbtn" type="button" data-dk="listitem" data-dr="${esc(l.id)}|${idx}" aria-label="Details for ${esc(x.title)}">${src ? `<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="wph">${esc(x.title)}</span>`}</button>
+      ${st === "done" ? `<span class="lcheck" title="Watched" aria-label="Watched">✓</span>` : st === "watching" ? `<span class="lcheck watching" title="Watching now">▶</span>` : ""}
+      ${listEditing ? `<button class="lrm" type="button" data-lrm="${idx}" aria-label="Remove ${esc(x.title)} from this list" title="Remove">×</button>` : ""}
+      <div class="sg-t"><button class="tlink" type="button" data-dk="listitem" data-dr="${esc(l.id)}|${idx}">${esc(x.title)}</button>
+        <small>${[x.year, x.type === "TV" ? "TV" : ""].filter(Boolean).map(esc).join(" · ")}</small></div></div>`;
+  };
+  box.innerHTML = `<button class="link ls-back" type="button" id="ls-back">← All lists</button>
+    <div class="card-head ls-head"><div><h2>${esc(l.name)}</h2>${l.note ? `<p class="note">${esc(l.note)}</p>` : ""}
+      <div class="lprog"><span class="lbar"><span style="width:${p.pct}%"></span></span><span>${p.n ? `${p.d} of ${plural(p.n, "title")} watched · ${p.pct}%` : "No titles yet"}</span></div></div>
+      ${slug ? `<div class="tw-acts" style="gap:8px"><button class="btn ghost" type="button" id="ls-edit" aria-pressed="${listEditing}">${listEditing ? "Done" : "Remove titles"}</button>
+        <button class="edit-btn" type="button" id="ls-rename" aria-label="Rename or delete list" title="Rename or delete">✎</button></div>` : ""}</div>
+    ${slug ? `<form class="ls-add" id="ls-add" novalidate>
+      <input id="ls-q" list="ls-known" placeholder="Add a title…" autocomplete="off" aria-label="Title to add">
+      <select id="ls-type" aria-label="Type"><option>Movie</option><option value="TV">TV</option></select>
+      <input id="ls-year" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Year (optional)">
+      <button class="btn" type="submit">Add</button><datalist id="ls-known"></datalist></form><div class="msg" id="ls-msg" hidden></div>` : ""}
+    <div class="tw-filters" style="margin-top:12px">
+      <div class="tabs mini" role="tablist" aria-label="Show">
+        ${[["all", "All"], ["todo", "To watch"], ["done", "Watched"]].map(([k, n]) => `<button class="tab" role="tab" data-lf="${k}" aria-selected="${listFilter === k}">${n}<span class="tab-n">${counts[k] || ""}</span></button>`).join("")}
+      </div>
+      <select id="ls-sort" aria-label="Sort"><option value="order">List order</option><option value="year">Release year</option><option value="title">Title</option></select>
+    </div>
+    ${items.length ? `<div class="lgrid-items">${items.map(tile).join("")}</div>`
+      : `<div class="sg-empty">${l.items.length ? "Nothing here with this filter." : "Add titles with the box above, or with ＋ List on any title's details."}</div>`}`;
+  $("#ls-back").onclick = () => { openListId = null; render(); };
+  $("#ls-sort").value = listSort; $("#ls-sort").onchange = e => { listSort = e.target.value; renderLists(); };
+  box.querySelectorAll("[data-lf]").forEach(b => b.onclick = () => { listFilter = b.dataset.lf; renderLists(); });
+  if (!slug) return;
+  $("#ls-edit").onclick = () => { listEditing = !listEditing; renderLists(); };
+  $("#ls-rename").onclick = () => openListDlg(l);
+  box.querySelectorAll("[data-lrm]").forEach(b => b.onclick = async () => {
+    const x = l.items[+b.dataset.lrm]; b.disabled = true;
+    try { await saveList(l.id, cur => ({ ...cur, items: cur.items.filter(y => !sameListItem(y, { ...x, kind: "listitem" })) }), `${x.title} (removing from ${l.name})`); }
+    catch (ex) { alertBox(`Couldn't remove ${esc(x.title)}: ${esc(ex.message)}`); }
+  });
+  const known = knownTitles();
+  $("#ls-known").innerHTML = known.map(k => `<option value="${esc(k.label)}">`).join("");
+  $("#ls-q").oninput = () => { const k = known.find(k => k.label === $("#ls-q").value); if (k) { $("#ls-type").value = k.item.type; $("#ls-year").value = k.item.year || ""; } };
+  $("#ls-add").onsubmit = async e => {
+    e.preventDefault();
+    const q = $("#ls-q").value.trim(), msg = $("#ls-msg"), k = known.find(k => k.label === q);
+    if (!q) return;
+    if (!getToken()) { openDlg(addForm); return; }
+    const year = $("#ls-year").value.trim();
+    if (year && !/^\d{4}$/.test(year)) return err(msg, "Year should be 4 digits, or blank.");
+    const item = k ? { ...k.item } : { title: clean(q), type: $("#ls-type").value, year, fresh: true };
+    const asI = { ...item, kind: "listitem" }, now = lists.find(x => x.id === l.id) || l;
+    if (now.items.some(x => sameListItem(x, asI))) return err(msg, `${esc(item.title)} is already on this list.`);
+    err(msg, "");
+    try { await saveList(l.id, cur => cur.items.some(x => sameListItem(x, asI)) ? cur : { ...cur, items: [...cur.items, item] }, `${item.title} (to ${l.name})`); }
+    catch (ex) { if ($("#ls-q")) { $("#ls-q").value = q; handleGhError(ex, $("#ls-msg")); } }
+    setTimeout(() => $("#ls-q") && $("#ls-q").focus(), 0);
+  };
+}
+function knownTitles() {    // everything WatchLog already knows, for the "Add a title" box
+  const seen = new Set(), out = [];
+  const add = i => {
+    const it = asListItem(i), key = `${it.type}|${normTitle(it.title)}|${it.year}`;
+    if (seen.has(key)) return; seen.add(key);
+    out.push({ label: `${it.title}${it.year ? ` (${it.year})` : ""}${it.type === "TV" ? " · TV" : ""}`, item: it });
+  };
+  movies.forEach(add); moviesWatching.forEach(add);
+  [...new Map(seasons.map(s => [s.imdb || normTitle(s.title), s])).values()].forEach(add);
+  towatch.forEach(add); suggestions.forEach(add); arrivals.forEach(add);
+  return out.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+// New / rename / delete a list
+const listDlg = $("#listdlg");
+let listDlgFor = null;
+function openListDlg(l) {
+  if (!getToken()) { openDlg(addForm); return; }
+  listDlgFor = l;
+  $("#ld-title").textContent = l ? "Rename list" : "New list";
+  $("#ld-name").value = l ? l.name : ""; $("#ld-note").value = l ? l.note || "" : "";
+  $("#ld-delete").hidden = !l; $("#ld-confirm").hidden = true; err($("#ld-msg"), "");
+  listDlg.showModal(); setTimeout(() => $("#ld-name").focus(), 0);
+}
+listDlg.querySelectorAll("[data-close]").forEach(b => b.onclick = () => listDlg.close());
+listDlg.addEventListener("click", e => { if (e.target === listDlg) listDlg.close(); });
+$("#ld-delete").onclick = () => { $("#ld-confirm").hidden = false; $("#ld-delete-yes").focus(); };
+$("#ld-delete-no").onclick = () => { $("#ld-confirm").hidden = true; };
+$("#ld-delete-yes").onclick = async () => {
+  const b = $("#ld-delete-yes"); b.disabled = true;
+  try { await deleteList(listDlgFor); listDlg.close(); } catch (ex) { handleGhError(ex, $("#ld-msg")); } finally { b.disabled = false; }
+};
+$("#list-form").onsubmit = async e => {
+  e.preventDefault();
+  const name = clean($("#ld-name").value).slice(0, 60), note = clean($("#ld-note").value), msg = $("#ld-msg"), l = listDlgFor;
+  if (!name) return err(msg, "Give the list a name.");
+  if (lists.some(x => x !== l && x.name.toLowerCase() === name.toLowerCase())) return err(msg, `You already have a list called ${esc(name)}.`);
+  const btn = $("#ld-save"); btn.disabled = true;
+  try {
+    const id = l ? l.id : listSlugFor(name);
+    if (!l) { openListId = id; state.view = "lists"; }
+    const p = saveList(id, cur => cur ? { ...cur, name, note } : { id, name, note, created: todayISO(), items: [] }, l ? `${name} (list)` : `${name} (new list)`);
+    listDlg.close();
+    await p;
+  } catch (ex) { alertBox(`Couldn't save the list: ${esc(ex.message)}`); } finally { btn.disabled = false; }
+};
+
+// "＋ List" from a title's details
+const tlDlg = $("#tolist");
+let tlItem = null;
+function openToList(i) {
+  if (!getToken()) { openDlg(addForm); return; }
+  tlItem = asListItem(i);
+  $("#tl-what").textContent = `${tlItem.title}${tlItem.year ? ` (${tlItem.year})` : ""}`;
+  $("#tl-lists").innerHTML = lists.length ? lists.map(l => `<label class="check"><input type="checkbox" value="${esc(l.id)}" ${l.items.some(x => sameListItem(x, i)) ? "checked data-was" : ""}>${esc(l.name)} <span class="hint">· ${l.items.length}</span></label>`).join("")
+    : `<p class="tiny" style="margin-bottom:10px">No lists yet. Name one below.</p>`;
+  $("#tl-name").value = ""; err($("#tl-msg"), "");
+  tlDlg.showModal();
+}
+tlDlg.querySelectorAll("[data-close]").forEach(b => b.onclick = () => tlDlg.close());
+tlDlg.addEventListener("click", e => { if (e.target === tlDlg) tlDlg.close(); });
+$("#tolist-form").onsubmit = async e => {
+  e.preventDefault();
+  const msg = $("#tl-msg"), btn = $("#tl-save"), name = clean($("#tl-name").value).slice(0, 60), it = tlItem;
+  const asI = { ...it, kind: "listitem" };
+  const changes = [...$("#tl-lists").querySelectorAll("input")].filter(c => c.checked !== c.hasAttribute("data-was"));
+  if (name && lists.some(x => x.name.toLowerCase() === name.toLowerCase())) return err(msg, `You already have a list called ${esc(name)}. Tick it above instead.`);
+  if (!changes.length && !name) { tlDlg.close(); return; }
+  btn.disabled = true; err(msg, "");
+  try {
+    const jobs = changes.map(c => { const l = lists.find(x => x.id === c.value);
+      return saveList(l.id, cur => ({ ...cur, items: c.checked ? [...cur.items.filter(x => !sameListItem(x, asI)), { ...it }] : cur.items.filter(x => !sameListItem(x, asI)) }),
+        `${it.title} (${c.checked ? "to" : "off"} ${l.name})`); });
+    if (name) { const id = listSlugFor(name); jobs.push(saveList(id, () => ({ id, name, note: "", created: todayISO(), items: [{ ...it }] }), `${name} (new list)`)); }
+    tlDlg.close();
+    await Promise.all(jobs);
+  } catch (ex) { alertBox(`Couldn't save to the list: ${esc(ex.message)}`); } finally { btn.disabled = false; }
+};
+
+// ---------- Share to WatchLog (iPhone Shortcut / Android share sheet) ----------
+// Opens the Add form filled in from an IMDb, Letterboxd or TMDB link (or plain text): ?add=<whatever was shared>
+function parseShared(raw) {
+  const text = String(raw || "").trim();
+  const out = { title: "", year: "", type: "", imdb: "", tmdb: "" };
+  const imdb = text.match(/\btt\d{5,}\b/); if (imdb) out.imdb = imdb[0];
+  const tm = text.match(/themoviedb\.org\/(movie|tv)\/(\d+)(?:-([a-z0-9-]+))?/i); if (tm) { out.type = tm[1].toLowerCase() === "tv" ? "TV" : "Movie"; out.tmdb = tm[2]; }
+  const slugTitle = sl => sl.split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+  if (/imdb\.com\/title\/tt\d+\/episodes|\/tv\//i.test(text)) out.type = out.type || "TV";
+  const words = text.replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^(check out|watch|i'm watching|i watched)\s+/i, "").replace(/\s*[-–|]\s*(IMDb|Letterboxd|TMDB|The Movie Database).*$/i, "")
+    .replace(/\s+on (Letterboxd|IMDb)\b.*$/i, "").replace(/^["“'‘]|["”'’]$/g, "").trim();
+  const m = words.match(/^(.*?)\s*\((?:(TV (?:Mini )?Series|TV Movie|TV Special|Video|Podcast Series)\s*)?(\d{4})(?:\s*[–-]\s*\d{0,4})?\s*\)/i);
+  if (m) { out.title = m[1].trim(); out.year = m[3]; if (m[2] && /series/i.test(m[2])) out.type = "TV"; }
+  else if (words && words.length <= 120) out.title = words;
+  if (/\(TV (Mini )?Series/i.test(text)) out.type = "TV";
+  if (tm && tm[3] && !out.title) out.title = slugTitle(tm[3]);
+  const lb = text.match(/letterboxd\.com\/(?:[\w.-]+\/)?film\/([a-z0-9-]+)/i);
+  if (lb && !out.title) {
+    let slugT = lb[1], y = slugT.match(/-(\d{4})$/);
+    if (y && +y[1] > 1880) { out.year = out.year || y[1]; slugT = slugT.slice(0, -5); }
+    out.title = slugTitle(slugT);
+    out.type = out.type || "Movie";
+  }
+  // Already in WatchLog? Use what it knows (and the proper spelling).
+  const pool = [...movies, ...moviesWatching, ...seasons, ...towatch, ...suggestions, ...arrivals, ...lists.flatMap(l => l.items)];
+  const hit = out.imdb ? pool.find(i => i.imdb === out.imdb) : out.tmdb ? pool.find(i => i.tmdb === out.tmdb) : null;
+  if (hit) { out.title = hit.title; out.type = isTVItem(hit) ? "TV" : "Movie"; out.year = out.year || String((isTVItem(hit) ? hit.aired || "" : hit.year || "")).slice(0, 4); }
+  return out;
+}
+function openShared(raw) {
+  const p = parseShared(raw);
+  if (!p.title && !p.imdb) { alertBox(`Couldn't find a title in what was shared: “${esc(String(raw).slice(0, 140))}”.`); return; }
+  if (!slug) return;
+  $("#add-btn").onclick();
+  const tv = p.type === "TV";
+  addForm.querySelector(`input[name=kind][value=${tv ? "tv" : "movie"}]`).checked = true;
+  $("#m-name").value = p.title; $("#m-year").value = tv ? "" : p.year; $("#m-imdb").value = tv ? "" : p.imdb;
+  $("#t-show").value = p.title; $("#t-year").value = tv ? p.year : ""; $("#t-imdb").value = tv ? p.imdb : "";
+  $("#t-show").dispatchEvent(new Event("input"));
+  $("#w-title").value = p.title; $("#w-type").value = tv ? "TV" : "Movie"; $("#w-year").value = p.year; $("#w-imdb").value = p.imdb;
+  syncAdd(); showHistory();
+  setTimeout(() => { const f = tv ? $("#t-season") : p.title ? $("#m-rating") : $("#m-name"); f && f.focus(); }, 30);
+}
+const sharedText = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const parts = ["add", "title", "text", "url"].map(k => q.get(k)).filter(Boolean);
+    if (parts.length) history.replaceState(null, "", location.pathname + location.hash);
+    return [...new Set(parts)].join(" ");
+  } catch { return ""; }
+})();
 
 // ---------- Search everything ----------
 const gInput = $("#gsearch"), gBox = $("#gresults");
@@ -2497,7 +3266,7 @@ const isMacSafari = !isIOS && /Macintosh/.test(ua) && /Safari\//.test(ua) && !/C
 let deferredInstall = null;           // Chrome/Edge/Android: the browser's own install prompt
 function installHow() { return deferredInstall ? "prompt" : isIOS ? "ios-" + iosKind : isMacSafari ? "mac-safari" : ""; }
 function syncInstallUI() {
-  const how = installHow(), standalone = isStandalone();
+  const how = getToken() ? installHow() : "", standalone = isStandalone();
   document.body.classList.toggle("standalone", standalone);
   $("#refresh-btn").hidden = !standalone;
   $("#install-link").hidden = standalone || !how;
@@ -2541,7 +3310,7 @@ document.addEventListener("visibilitychange", () => {
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
 
 // ---------- Start ----------
-loadData().catch(e => {
+loadData().then(() => { if (sharedText) openShared(sharedText); }).catch(e => {
   $("#updated").textContent = "";
   const box = $("#error"); box.hidden = false;
   box.innerHTML = `<strong>Couldn't load the data</strong> (${esc(e.message)}).<br>
