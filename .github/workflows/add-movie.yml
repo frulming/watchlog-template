@@ -1,0 +1,113 @@
+name: Save entry from issue
+
+# Runs when you submit "Add movie", "Add TV", "Finish TV", a To Watch change, or an Edit/Delete (from the dashboard or
+# the GitHub issue forms). Saves it to data/*.csv, comments, closes the issue, redeploys.
+on:
+  issues:
+    types: [opened, edited]
+
+concurrency:
+  group: watchlog-data
+  cancel-in-progress: false
+
+jobs:
+  save:
+    # Only open issues from the repo owner, and only the three WatchLog forms
+    # (matched by label or by title, so a missing label never blocks anything).
+    if: >-
+      github.event.issue.state == 'open' &&
+      github.event.issue.user.login == github.repository_owner && (
+        contains(github.event.issue.labels.*.name, 'add-movie') ||
+        contains(github.event.issue.labels.*.name, 'add-tv') ||
+        contains(github.event.issue.labels.*.name, 'finish-tv') ||
+        startsWith(github.event.issue.title, 'Add movie:') ||
+        startsWith(github.event.issue.title, 'Add TV:') ||
+        startsWith(github.event.issue.title, 'Finish TV:') ||
+        startsWith(github.event.issue.title, 'Edit movie:') ||
+        startsWith(github.event.issue.title, 'Delete movie:') ||
+        startsWith(github.event.issue.title, 'Edit TV:') ||
+        startsWith(github.event.issue.title, 'Delete TV:') ||
+        startsWith(github.event.issue.title, 'Add to watch:') ||
+        startsWith(github.event.issue.title, 'Edit to watch:') ||
+        startsWith(github.event.issue.title, 'Delete to watch:') ||
+        startsWith(github.event.issue.title, 'Update settings:') ||
+        startsWith(github.event.issue.title, 'Dismiss suggestion:') )
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.save.outputs.status }}
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Save to CSV
+        id: save
+        env:
+          RESULT_FILE: ${{ runner.temp }}/result.txt
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}   # streaming info for To Watch (JustWatch data via TMDB)
+          WATCHLOG_TZ: ${{ vars.WATCHLOG_TZ || 'America/Chicago' }}   # "today" for blank dates
+        run: python scripts/watchlog.py
+
+      # Nice-to-have: never blocks saving the entry.
+      - name: Plot, cast and trailer
+        if: steps.save.outputs.status != 'rejected'
+        continue-on-error: true
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          WATCHLOG_TZ: ${{ vars.WATCHLOG_TZ || 'America/Chicago' }}
+        run: python scripts/watchlog.py --details
+
+      - name: Commit and push
+        if: steps.save.outputs.status != 'rejected'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet && { echo "Nothing changed."; exit 0; }
+          git commit -m "Save entry from #${{ github.event.issue.number }}"
+          git pull --rebase
+          git push
+
+      - name: Comment and close
+        if: success() && steps.save.outputs.status != 'rejected'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_FILE: ${{ runner.temp }}/result.txt
+        run: |
+          gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body-file "$RESULT_FILE"
+          gh issue close   ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY"
+
+      # The entry needs fixing (e.g. already on the list): say why, keep the issue open to edit and retry.
+      - name: Explain why it wasn't saved
+        if: success() && steps.save.outputs.status == 'rejected'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_FILE: ${{ runner.temp }}/result.txt
+        run: gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body-file "$RESULT_FILE"
+
+      - name: Report problem
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT_FILE: ${{ runner.temp }}/result.txt
+        run: |
+          [ -f "$RESULT_FILE" ] || echo "❌ Something went wrong saving this. Check the Actions tab for details." > "$RESULT_FILE"
+          gh issue comment ${{ github.event.issue.number }} --repo "$GITHUB_REPOSITORY" --body-file "$RESULT_FILE"
+
+  deploy:
+    needs: save
+    if: needs.save.outputs.status != 'rejected'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
