@@ -155,10 +155,21 @@ def parse_status(raw):
     return s
 
 
+TMDB_LINK_RE = re.compile(r"themoviedb\.org/(movie|tv)/(\d+)|^\s*tmdb[:\s]*(movie|tv)[/:](\d+)\s*$", re.I)
+
+
+def parse_tmdb_link(raw):
+    """'https://www.themoviedb.org/movie/1235336-…' (or 'tmdb:movie:1235336') → 'movie/1235336', else ""."""
+    m = TMDB_LINK_RE.search(raw or "")
+    return f"{(m.group(1) or m.group(3)).lower()}/{m.group(2) or m.group(4)}" if m else ""
+
+
 def parse_imdb(raw):
     raw = (raw or "").strip()
     if not raw:
         return ""
+    if parse_tmdb_link(raw):
+        raise Problem("A TMDB link works here only when the entry already has an IMDb link: edit the entry and paste it there.")
     m = re.search(r"tt\d{5,}", raw)
     if not m:
         raise Problem(f"That IMDb link doesn't look right (got '{raw}'). It should contain an ID like tt0111161.")
@@ -352,7 +363,7 @@ def kind_of(issue):
     for prefix, kind in (("edit movie:", "edit-movie"), ("delete movie:", "delete-movie"),
                          ("edit tv:", "edit-tv"), ("delete tv:", "delete-tv"),
                          ("add to watch:", "add-towatch"), ("edit to watch:", "edit-towatch"),
-                         ("delete to watch:", "delete-towatch"), ("bulk to watch:", "bulk-towatch"), ("bulk suggestions:", "bulk-suggestions"), ("save top:", "save-top"), ("rate seen:", "rate-seen"), ("rate entry:", "rate-entry"), ("import history:", "import-history"), ("update settings:", "settings"),
+                         ("delete to watch:", "delete-towatch"), ("bulk to watch:", "bulk-towatch"), ("bulk suggestions:", "bulk-suggestions"), ("save top:", "save-top"), ("rate seen batch:", "rate-seen-batch"), ("rate seen:", "rate-seen"), ("rate entry:", "rate-entry"), ("import history:", "import-history"), ("update settings:", "settings"),
                          ("dismiss suggestion:", "dismiss-suggestion"), ("unhide suggestion:", "unhide-suggestion"), ("save push:", "save-push"), ("save list:", "save-list"),
                          ("delete list:", "delete-list"), ("save likes:", "save-likes"),
                          ("import letterboxd:", "import-letterboxd")):
@@ -612,6 +623,17 @@ def edit_movie(form):
     status = parse_status(form.get("Watch Status", ""))
     watched = parse_date(form.get("Date Watched", ""), "Date Watched")   # blank stays blank (undated 2026 movies)
     country = form.get("Country of Origin", "")
+    tlink = parse_tmdb_link(form.get("IMDb Link", ""))
+    if tlink:                                             # TMDB link: keep the IMDb ID, point it at that TMDB entry
+        if not re.fullmatch(r"tt\d+", old[6] or ""):
+            raise Problem("This entry has no IMDb link yet, so a TMDB link has nothing to attach to. Paste the IMDb link first.")
+        link_tmdb(old[6], tlink)
+        poster = tmdb_poster(old[6]) or old[7] or "-"
+        rows[i] = [name, year if year is not None else old[1], decade_of(year if year is not None else int(old[1])), rating, country or old[4], status, old[6], poster,
+                   watched.isoformat() if watched else ""] + list(old[9:14]) + list(old[14:16]) + [my_note(form, old[M_NOTE]), my_on(form, old[M_ON])]
+        write_csv(MOVIES_CSV, MOVIE_HEADER, rows)
+        return (f"✅ Linked **{name}** to TMDB ({tlink}). " + ("Its poster is in. " if poster.startswith("http") else "TMDB has no poster for it yet. ")
+                + "Details and poster choices come with the next Refresh streaming info.")
     imdb_id = parse_imdb(form.get("IMDb Link", ""))
 
     imdb, poster, match = old[6], old[7], None
@@ -676,6 +698,12 @@ def edit_tv(form):
             raise Problem(f"Finish Date ({finish}) is before Start Date ({start}).")
         rating = parse_rating(form.get("Rating", ""), required=(state == "Finished"))
     country = form.get("Country of Origin", "")
+    tlink = parse_tmdb_link(form.get("IMDb Link", ""))
+    if tlink:                                             # TMDB link: keep the IMDb ID, point it at that TMDB entry (poster fills on refresh)
+        if not re.fullmatch(r"tt\d+", old[9] or ""):
+            raise Problem("This entry has no IMDb link yet, so a TMDB link has nothing to attach to. Paste the IMDb link first.")
+        link_tmdb(old[9], tlink)
+        form = {**form, "IMDb Link": old[9]}
     imdb_id = parse_imdb(form.get("IMDb Link", ""))
     if state == "Watching" and any(j != i and same_show(r[0], show) and r[1] == str(season) and r[4] == "Watching" for j, r in enumerate(rows)):
         raise Problem(f"You're already watching {show} season {season} in another entry.")
@@ -724,6 +752,15 @@ def tmdb(path, **params):
         headers["Authorization"] = f"Bearer {TMDB_KEY}"
     else:                                               # v3 "API key"
         params["api_key"] = TMDB_KEY
+    m = re.fullmatch(r"/find/(tt\d+)", path)
+    if m and params.get("external_source") == "imdb_id":
+        ref = tmdb_links().get(m.group(1))
+        if ref:                                           # you linked this IMDb ID to a TMDB entry by hand: answer with that entry
+            kind, tid = ref.split("/")
+            obj = tmdb(f"/{kind}/{tid}") or {}
+            if obj.get("id"):
+                obj.setdefault("media_type", kind)
+                return {"movie_results": [obj] if kind == "movie" else [], "tv_results": [obj] if kind == "tv" else []}
     url = f"https://api.themoviedb.org/3{path}?" + urllib.parse.urlencode(params)
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=15) as r:
@@ -731,6 +768,35 @@ def tmdb(path, **params):
     except Exception as e:
         print(f"TMDB request failed ({path}): {e}", file=sys.stderr)
         return None
+
+
+_TMDB_LINKS = None
+
+
+def tmdb_links():
+    """IMDb ID → "movie/123" for titles TMDB doesn't connect to their IMDb ID (set by pasting a TMDB link in Edit)."""
+    global _TMDB_LINKS
+    if _TMDB_LINKS is None:
+        try:
+            _TMDB_LINKS = dict(load_settings().get("tmdb_links") or {})
+        except Exception:
+            _TMDB_LINKS = {}
+    return _TMDB_LINKS
+
+
+def link_tmdb(imdb_id, ref, details_key=None):
+    """Remember that imdb_id is TMDB's `ref`, and queue its details for the next refresh (a stub with the TMDB ref,
+    so Change poster can already ask for poster choices)."""
+    global _TMDB_LINKS
+    settings = load_settings()
+    settings.setdefault("tmdb_links", {})[imdb_id] = ref
+    save_settings(settings)
+    _TMDB_LINKS = dict(settings["tmdb_links"])
+    k = details_key or imdb_id
+    store = load_json(DETAILS_JSON) or {}
+    store[k] = {"tmdb": ref}
+    with open(DETAILS_JSON, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def tmdb_find(title, typ, year=None, imdb_id="", tmdb_id=""):
@@ -801,7 +867,26 @@ def tmdb_details(kind, tid):
         "link": region.get("link", ""),
         "runtime": str(d.get("runtime") or (d.get("episode_run_time") or [None])[0]
                        or (d.get("last_episode_to_air") or {}).get("runtime") or ""),
+        "genres": [g.get("name") for g in d.get("genres") or [] if g.get("name")],
     }
+
+
+GENRES_JSON = os.path.join(DATA, "genres.json")
+
+
+def save_genres(found):
+    """data/genres.json: genres for Discover and New this week titles ("movie:123": ["Drama", …]), which their CSVs don't
+    carry. The dashboard's weather picks use them. Only titles still in either list are kept."""
+    try:
+        with open(GENRES_JSON, encoding="utf-8") as f:
+            old = json.load(f)
+    except (OSError, ValueError):
+        old = {}
+    old.update({k: v for k, v in found.items() if v})
+    live = {f"{'tv' if r[1] == 'TV' else 'movie'}:{r[4]}" for r in read_csv(SUGGEST_CSV, SUGGEST_HEADER)} \
+        | {f"{'tv' if r[1] == 'TV' else 'movie'}:{r[4]}" for r in read_csv(ARRIVALS_CSV, ARRIVALS_HEADER)}
+    with open(GENRES_JSON, "w", encoding="utf-8") as f:
+        json.dump({k: v for k, v in sorted(old.items()) if k in live}, f, ensure_ascii=False, separators=(",", ":"))
 
 
 def refresh_row(r):
@@ -861,6 +946,8 @@ def update_settings(form):
             raise Problem("Which title? The poster change was missing its key.")
         posters = settings.get("posters") or {}
         if re.fullmatch(r"/[\w.-]+\.(jpg|jpeg|png|webp)", path):
+            posters[k] = path
+        elif re.fullmatch(r"https://[^\s\"'<>]{4,600}", path):          # your own image link (for titles TMDB doesn't have)
             posters[k] = path
         else:
             posters.pop(k, None)
@@ -971,7 +1058,7 @@ def add_towatch(form):
         raise Problem(f"{title} is already on your To Watch list.")
     tmdb_id = form.get("TMDB ID", "").strip()
     r = [title, typ, year, form.get("Notes", ""), today().isoformat(), imdb_id, tmdb_id if tmdb_id.isdigit() else "", "", "", "", "",
-         "", parse_priority(form.get("Priority", "")), "", "", ",".join(map(str, parse_seasons(form.get("Seen Seasons", ""))))]
+         "", parse_priority(form.get("Priority", "")), "", "", seen_seasons_cell(form.get("Seen Seasons", ""))]
     info = refresh_row(r)
     rows.append(r)
     write_csv(TOWATCH_CSV, TOWATCH_HEADER, rows)
@@ -993,7 +1080,7 @@ def edit_towatch(form):
     imdb_id = parse_imdb(form.get("IMDb Link", ""))
     r = [title, typ, year, form.get("Notes", ""), old[4], imdb_id, old[6], old[7], old[8], old[9], old[10],
          old[11], parse_priority(form.get("Priority", old[12])), old[13], old[14],
-         ",".join(map(str, parse_seasons(form["Seen Seasons"]))) if "Seen Seasons" in form else old[15]]
+         seen_seasons_cell(form["Seen Seasons"]) if "Seen Seasons" in form else old[15]]
     # A different title, type, year or IMDb link means a different match: look it up from scratch.
     if (norm(title) != norm(old[0]) or typ != old[1] or year != old[2] or imdb_id != old[5]):
         r[6] = r[7] = r[8] = r[9] = r[11] = r[13] = r[14] = ""
@@ -1004,7 +1091,10 @@ def edit_towatch(form):
     rows[i] = r
     write_csv(TOWATCH_CSV, TOWATCH_HEADER, rows)
     if "Seen Seasons" in form and r[15] != old[15]:
-        return f"✅ **{title}**: seasons seen " + (f"S{r[15].replace(',', ', S')}" if r[15] else "cleared") + "."
+        seen = [t for t in r[15].split(",") if t.isdigit()]
+        skip = [t[1:] for t in r[15].split(",") if t.startswith("x")]
+        return (f"✅ **{title}**: seasons seen " + (f"S{', S'.join(seen)}" if seen else "cleared")
+                + (f"; skipped S{', S'.join(skip)}" if skip else "") + ".")
     return f"✅ Updated **{title}** on To Watch." + note
 
 
@@ -1361,7 +1451,7 @@ def suggest(force=False):
                 meta[tid] = (kind, c.get("id"), title, date[:4])
             time.sleep(0.05)
 
-    out, quota = [], {"movie": SUGGEST_COUNT, "tv": SUGGEST_TV_COUNT}
+    out, quota, gen = [], {"movie": SUGGEST_COUNT, "tv": SUGGEST_TV_COUNT}, {}
     have = {"movie": 0, "tv": 0}
     for tid in sorted(scores, key=lambda t: (-scores[t], meta[t][2]))[:120]:
         kind, cid, title, year = meta[tid]
@@ -1379,10 +1469,12 @@ def suggest(force=False):
         out.append([info["title"] or title, "TV" if kind == "tv" else "Movie", info["year"] or year, info["imdb"], str(cid),
                     info["poster"], "; ".join(services), info["link"], info["runtime"],
                     "; ".join(because[tid][:3]), f"{scores[tid]:.2f}", today().isoformat()])
+        gen[f"{kind}:{cid}"] = info.get("genres") or []
         have[kind] += 1
         if have["movie"] >= quota["movie"] and have["tv"] >= quota["tv"]:
             break
     write_csv(SUGGEST_CSV, SUGGEST_HEADER, out)
+    save_genres(gen)
     text = (f"### Suggestions: {have['movie']} movies and {have['tv']} TV shows on your services, "
             f"from {len(mseeds)} favourite movies and {len(tseeds)} shows\n"
             + "\n".join(f"- {r[0]} ({r[2]}) on {r[6].replace('; ', ', ')}, because you liked {r[9].replace('; ', ', ')}" for r in out))
@@ -1470,6 +1562,14 @@ def parse_seasons(raw):
     return out
 
 
+def seen_seasons_cell(raw):
+    """To Watch's Seen Seasons cell: '1, x2' → '1,x2' (plain = seen; x = skipped, i.e. not finishing it)."""
+    toks = re.split(r"[\s,;]+", str(raw or ""))
+    seen = parse_seasons([t for t in toks if t.isdigit()])
+    skip = [k for k in parse_seasons([t[1:] for t in toks if re.fullmatch(r"[xX]\d+", t)]) if k not in seen]
+    return ",".join([str(k) for k in seen] + [f"x{k}" for k in skip])
+
+
 def rate_seen(form):
     """Set (or clear) the rating on a title in your Seen it list. Not counted toward any year."""
     tid = (form.get("TMDB ID", "") or "").strip()
@@ -1494,15 +1594,77 @@ def rate_seen(form):
             hit["seasons"] = ss
         else:
             hit.pop("seasons", None)
+        sk = []
+        if "Skipped" in form:              # seasons you're not finishing: count as done with (no "pick up" nudge)
+            sk = [k for k in parse_seasons(form.get("Skipped")) if k not in ss]
+            if sk:
+                hit["skip"] = sk
+            else:
+                hit.pop("skip", None)
         if "Rating" not in form:
             save_hidden(hidden)
-            return f"✅ **{title}**: seen " + (f"season{'s' if len(ss) > 1 else ''} {', '.join(map(str, ss))}." if ss else "(seasons cleared).")
+            return (f"✅ **{title}**: seen " + (f"season{'s' if len(ss) > 1 else ''} {', '.join(map(str, ss))}" if ss else "(seasons cleared)")
+                    + (f"; skipped {', '.join(map(str, sk))}" if sk else "") + ".")
     if rating:
         hit["rating"] = rating
     else:
         hit.pop("rating", None)
     save_hidden(hidden)
     return f"✅ Rated **{title}** {rating / 2:g}★ (seen before)." if rating else f"✅ Cleared the rating on **{title}**."
+
+
+def rate_seen_batch(form):
+    """Rate them all: many Seen it titles in one save. "Ratings" is a JSON list of
+    {"id": TMDB ID, "t": "Movie"/"TV", "r": 0.5-10} or {"id", "t", "nr": 1} (don't remember: off Unrated, no rating)
+    or {"id", "t", "x": 1} (didn't watch it: off Seen it). One issue instead of one per title, so a long rating
+    session doesn't run into GitHub's limit on how fast issues can be made."""
+    try:
+        items = json.loads(form.get("Ratings", "") or "[]")
+    except ValueError:
+        raise Problem("The batch of ratings couldn't be read. Open Rate them all again and press Save.")
+    if not isinstance(items, list) or not items:
+        raise Problem("This batch has no ratings in it.")
+    hidden, settings = load_hidden(), None
+    rated = nr = gone = missing = 0
+    for it in items[:1000]:
+        if not isinstance(it, dict):
+            continue
+        tid = str(it.get("id", "")).strip()
+        typ = "TV" if norm(str(it.get("t", ""))) in ("tv", "tv show", "series") else "Movie"
+        hit = next((e for e in hidden["seen"] if str(e.get("tmdb")) == tid and (not e.get("type") or e.get("type") == typ)), None)
+        if not hit:
+            missing += 1
+            continue
+        if it.get("x"):                                     # didn't watch it: off Seen it (can be suggested again)
+            hidden["seen"] = [e for e in hidden["seen"] if e is not hit]
+            if settings is None:
+                settings = load_settings()
+            settings["seen"] = [x for x in map(str, settings.get("seen", [])) if x != tid]
+            gone += 1
+            continue
+        if it.get("nr"):                                    # don't remember: stays on Seen it, leaves Unrated
+            hit.pop("rating", None)
+            hit["nr"] = 1
+            nr += 1
+            continue
+        try:
+            r = round(float(it.get("r")) * 2) / 2
+        except (TypeError, ValueError):
+            missing += 1
+            continue
+        if not 0 < r <= 10:
+            missing += 1
+            continue
+        hit["rating"] = r
+        hit.pop("nr", None)
+        rated += 1
+    if not (rated or nr or gone):
+        raise Problem("None of the titles in this batch are on your Seen it list anymore. Refresh the dashboard.")
+    save_hidden(hidden)
+    if settings is not None:
+        save_settings(settings)
+    parts = [f"rated {rated}"] + ([f"{nr} marked don't remember"] if nr else []) + ([f"{gone} taken off Seen it"] if gone else [])
+    return f"✅ Rate them all: {', '.join(parts)}." + (f" {missing} skipped (no longer on Seen it)." if missing else "")
 
 
 def unhide_suggestion(form):
@@ -1558,6 +1720,33 @@ def seen_streaming():
 
 
 SEEN_DETAILS_JSON = os.path.join(DATA, "details-seen.json")
+
+
+def similar_path(path):
+    """details-seen.json → details-seen-similar.json (same for details-extra.json)."""
+    return path[:-5] + "-similar.json"
+
+
+def dump_details(path, store, **fmt):
+    """Save a details file. For details-seen.json and details-extra.json, "More like this" lists (most of their size)
+    go to a sibling *-similar.json, so the page's poster info loads a fraction of the bytes; the details window
+    fetches the lists separately. Lists already saved are kept for titles still in the store."""
+    if path in (SEEN_DETAILS_JSON, EXTRA_JSON):
+        sims = {k: v for k, v in (load_json(similar_path(path)) or {}).items() if k in store}
+        for k, v in store.items():
+            if isinstance(v, dict) and "similar" in v:
+                sim = v.pop("similar")
+                if sim:
+                    sims[k] = sim
+                else:
+                    sims.pop(k, None)
+        with open(similar_path(path), "w", encoding="utf-8") as f:
+            json.dump(sims, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+            f.write("\n")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, sort_keys=True, **fmt)
+        f.write("\n")
+
 SEEN_DETAILS_PER_RUN = 400
 
 
@@ -1587,9 +1776,7 @@ def details_seen():
         store[k] = info
         time.sleep(0.03)
     store = {k: store[k] for k in sorted(store) if k in wanted}
-    with open(SEEN_DETAILS_JSON, "w", encoding="utf-8") as f:
-        json.dump(store, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-        f.write("\n")
+    dump_details(SEEN_DETAILS_JSON, store, separators=(",", ":"))
     print(f"Seen it details: {len(todo)} fetched, {len(store)} of {len(wanted)} kept.")
 
 
@@ -1930,6 +2117,18 @@ def health():
         check(age <= 3, f"Streaming info hasn't updated in {'a while' if age == 999 else f'{age} days'}. "
                         "Check **Actions → Refresh streaming info** for errors.")
 
+    lv = load_json(LEAVING_JSON)
+    if lv and lv.get("services"):
+        try:
+            age = (today() - datetime.date.fromisoformat(lv.get("checked", ""))).days
+        except ValueError:
+            age = 999
+        if age > SA_STALE_DAYS:
+            why = (" The Streaming Availability API's monthly quota is used up; it'll pick up again after the quota resets "
+                   "(rapidapi.com → your Streaming Availability subscription shows when).") if lv.get("blocked_until") else \
+                  " Check **Actions → Refresh streaming info → What's leaving** for errors."
+            problems.append(f"Leaving soon was last checked {lv.get('checked') or 'never'}.{why}")
+
     jf = load_json(JELLYFIN_JSON)
     if jf:
         try:
@@ -2021,7 +2220,7 @@ def from_issue():
     handler = {"add-movie": add_movie, "add-tv": add_tv, "finish-tv": finish_tv, "finish-movie": finish_movie,
                "edit-movie": edit_movie, "delete-movie": delete_movie,
                "edit-tv": edit_tv, "delete-tv": delete_tv,
-               "add-towatch": add_towatch, "edit-towatch": edit_towatch, "delete-towatch": delete_towatch, "bulk-towatch": bulk_towatch, "bulk-suggestions": bulk_suggestions, "save-top": save_top, "rate-seen": rate_seen, "rate-entry": rate_entry, "import-history": import_history,
+               "add-towatch": add_towatch, "edit-towatch": edit_towatch, "delete-towatch": delete_towatch, "bulk-towatch": bulk_towatch, "bulk-suggestions": bulk_suggestions, "save-top": save_top, "rate-seen": rate_seen, "rate-seen-batch": rate_seen_batch, "rate-entry": rate_entry, "import-history": import_history,
                "settings": update_settings, "dismiss-suggestion": dismiss_suggestion, "unhide-suggestion": unhide_suggestion, "save-push": save_push,
                "save-list": save_list, "delete-list": delete_list, "save-likes": save_likes,
                "import-letterboxd": import_letterboxd}.get(kind)
@@ -2325,6 +2524,99 @@ def rep_theaters():
     return out
 
 
+# ---------- Where to watch (details window) ----------
+# data/where.json: "movie/123" → {"s": [services], "l": JustWatch link, "d": checked}. Covers every title with saved
+# details (log, Franchises, Awards, Seen it…), so the details window can say where anything streams. A few hundred a day:
+# never-checked first, then anything older than a week.
+WHERE_JSON = os.path.join(DATA, "where.json")
+WHERE_PER_RUN, WHERE_DAYS = 900, 7
+
+
+def where_to_watch():
+    if not TMDB_KEY:
+        return
+    ids = set()
+    for path in (DETAILS_JSON, EXTRA_JSON, SEEN_DETAILS_JSON):
+        for v in (load_json(path) or {}).values():
+            t = str((v or {}).get("tmdb") or "")
+            if re.fullmatch(r"(movie|tv)/\d+", t):
+                ids.add(t)
+    store = {k: v for k, v in (load_json(WHERE_JSON) or {}).items() if k in ids}
+    stale = (today() - datetime.timedelta(days=WHERE_DAYS)).isoformat()
+    todo = sorted([k for k in ids if k not in store] , key=str) + sorted([k for k in store if store[k].get("d", "") < stale], key=lambda k: store[k].get("d", ""))
+    done = 0
+    for k in todo[:WHERE_PER_RUN]:
+        kind, tid = k.split("/")
+        try:
+            res = ((tmdb(f"/{kind}/{tid}/watch/providers") or {}).get("results") or {}).get(WATCH_REGION) or {}
+        except Exception as ex:
+            print(f"Where to watch: {k}: {ex}")
+            continue
+        services = []
+        for group in ("flatrate", "free", "ads"):
+            for p_ in sorted(res.get(group) or [], key=lambda p_: p_.get("display_priority", 99)):
+                name = canon_service(p_.get("provider_name", ""))
+                if name and name not in services:
+                    services.append(name)
+        store[k] = {"s": services, "l": res.get("link", ""), "d": today().isoformat()}
+        done += 1
+        time.sleep(0.03)
+    with open(WHERE_JSON, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        f.write("\n")
+    print(f"Where to watch: checked {done}; {len(store)} of {len(ids)} titles known.")
+
+
+COMING_CREW_JSON = os.path.join(DATA, "coming-crew.json")
+COMING_CREW_PER_RUN, COMING_CREW_DAYS, COMING_NO_TRAILER_DAYS = 200, 7, 5
+
+
+def pick_trailer(videos):
+    """Best YouTube trailer key from a TMDB videos list: official trailers first, then any trailer, then a teaser."""
+    vs = [v for v in (videos or {}).get("results") or [] if v.get("site") == "YouTube" and v.get("key")]
+    for want in (lambda v: v.get("type") == "Trailer" and v.get("official"), lambda v: v.get("type") == "Trailer", lambda v: v.get("type") == "Teaser"):
+        hit = sorted((v for v in vs if want(v)), key=lambda v: v.get("published_at") or "", reverse=True)
+        if hit:
+            return hit[0]["key"]
+    return ""
+
+
+def coming_crew():
+    """Directors (movies) / creators (TV) and trailers of the upcoming titles on Lists → Coming soon: data/coming-crew.json,
+    "movie/123" → {"n": ["Name", …], "t": YouTube key or "", "d": checked}. One TMDB request per title; rechecked weekly,
+    every 5 days while there's no trailer yet (directors and trailers get announced late)."""
+    if not TMDB_KEY:
+        return
+    ids = set()
+    for p_ in (load_json(PEOPLE_JSON) or {}).values():
+        for c in (p_ or {}).get("soon") or []:
+            if c.get("id") and c.get("k") in ("movie", "tv"):
+                ids.add(f"{c['k']}/{c['id']}")
+    store = {k: v for k, v in (load_json(COMING_CREW_JSON) or {}).items() if k in ids}
+    stale = (today() - datetime.timedelta(days=COMING_CREW_DAYS)).isoformat()
+    stale_nt = (today() - datetime.timedelta(days=COMING_NO_TRAILER_DAYS)).isoformat()
+    due = lambda v: "t" not in v or v.get("d", "") < (stale if v.get("t") else stale_nt)
+    todo = sorted(k for k in ids if k not in store) + sorted((k for k in store if due(store[k])), key=lambda k: store[k].get("d", ""))
+    done = 0
+    for k in todo[:COMING_CREW_PER_RUN]:
+        kind, tid = k.split("/")
+        res = tmdb(f"/{kind}/{tid}", append_to_response="credits,videos" if kind == "movie" else "videos")
+        if res is None:
+            continue
+        if kind == "movie":
+            names = [c.get("name") for c in (res.get("credits") or {}).get("crew") or [] if c.get("job") == "Director" and c.get("name")]
+        else:
+            names = [c.get("name") for c in res.get("created_by") or [] if c.get("name")]
+        store[k] = {"n": list(dict.fromkeys(names))[:2], "t": pick_trailer(res.get("videos")), "d": today().isoformat()}
+        done += 1
+        time.sleep(0.03)
+    with open(COMING_CREW_JSON, "w", encoding="utf-8") as f:
+        json.dump(store, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        f.write("\n")
+    print(f"Coming soon: checked {done}; directors for {sum(1 for v in store.values() if v.get('n'))} and trailers for "
+          f"{sum(1 for v in store.values() if v.get('t'))} of {len(ids)} titles.")
+
+
 def lang_country(out, kind, d):
     """Original language (ISO code) and first country, for the Language / Country filters."""
     if d.get("original_language"):
@@ -2361,10 +2653,135 @@ def patch_lang():
             time.sleep(0.03)
         left -= len(todo)
         if todo:
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(store, f, ensure_ascii=False, sort_keys=True, **fmt)
-                f.write("\n")
+            dump_details(path, store, **fmt)
             print(f"Language: {len(todo)} filled in {os.path.basename(path)}.")
+        if left <= 0:
+            break
+
+
+def us_release(d):
+    """Earliest US theatrical release date (YYYY-MM-DD) from TMDB's release_dates, or ""."""
+    for c in (d.get("release_dates") or {}).get("results") or []:
+        if c.get("iso_3166_1") == "US":
+            ds = sorted((r.get("release_date") or "")[:10] for r in c.get("release_dates") or [] if r.get("type") in (2, 3) and r.get("release_date"))
+            return ds[0] if ds else ""
+    return ""
+
+
+def movie_dates(out, d):
+    """Movies: release date (TMDB's main one) and the US theater date when it's a different day."""
+    rel = (d.get("release_date") or "")[:10]
+    if rel:
+        out["released"] = rel
+    us = us_release(d)
+    if us and us != rel:
+        out["us_rel"] = us
+    else:
+        out.pop("us_rel", None)
+    out["rel_v"] = 1
+
+
+RELEASE_PATCH_PER_RUN = 500
+
+
+PROVIDERS_JSON = "data/providers.json"
+EPISODES_JSON = os.path.join(DATA, "episodes.json")
+
+
+def episode_ratings():
+    """data/episodes.json: TMDB's rating, length and air date for each episode of the seasons you're Watching, so the
+    page can say how much is left and whether the rest gets better ("Worth finishing?"). One request per season,
+    refreshed weekly; seasons you're no longer watching drop out."""
+    if not TMDB_KEY:
+        return
+    det = load_json(DETAILS_JSON) or {}
+    old = load_json(EPISODES_JSON) or {}
+    week_ago = (datetime.date.today() - datetime.timedelta(days=7)).isoformat()
+    out = {}
+    for r in read_csv(TV_CSV, TV_HEADER):
+        if r[4] != "Watching" or not r[9]:
+            continue
+        key = f"{r[9]}:{r[1]}"
+        ref = str((det.get(r[9]) or {}).get("tmdb") or "")
+        if not ref.startswith("tv/") or not r[1].isdigit():
+            continue
+        if key in old and (old[key].get("d") or "") >= week_ago:
+            out[key] = old[key]
+            continue
+        try:
+            j = tmdb(f"/{ref}/season/{int(r[1])}") or {}
+            eps = [[round(float(e.get("vote_average") or 0), 1), int(e.get("runtime") or 0), e.get("air_date") or "", int(e.get("vote_count") or 0)]
+                   for e in j.get("episodes") or []]
+            if eps:
+                out[key] = {"d": datetime.date.today().isoformat(), "e": eps}
+            elif key in old:
+                out[key] = old[key]
+            time.sleep(0.03)
+        except Exception as ex:
+            print(f"Episode ratings: {r[0]} S{r[1]}: {ex}")
+            if key in old:
+                out[key] = old[key]
+    if out != old:
+        with open(EPISODES_JSON, "w", encoding="utf-8") as f:
+            json.dump(out, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+            f.write("\n")
+    print(f"Episode ratings: {len(out)} season(s) you're watching")
+PROVIDERS_EVERY_DAYS = 30
+
+
+def provider_logos():
+    """data/providers.json: each streaming service's logo (TMDB's list for the US), for the little logo badge on posters.
+    Two small requests, once a month. Only the logo paths are stored; the images load from TMDB's image server."""
+    try:
+        with open(PROVIDERS_JSON, encoding="utf-8") as f:
+            old = json.load(f)
+        if (datetime.date.today() - datetime.date.fromisoformat(old.get("fetched", "2000-01-01"))).days < PROVIDERS_EVERY_DAYS:
+            print("Service logos: fresh, skipped")
+            return
+    except (OSError, ValueError):
+        old = {}
+    logos = {}
+    for kind in ("movie", "tv"):
+        r = tmdb(f"/watch/providers/{kind}", watch_region="US", language="en-US") or {}
+        for p in r.get("results", []) or []:
+            name, path = (p.get("provider_name") or "").strip(), p.get("logo_path") or ""
+            if name and path:
+                logos.setdefault(name, path)
+                logos.setdefault(canon_service(name), path)
+    if not logos:
+        print("Service logos: TMDB returned none; kept the old list", file=sys.stderr)
+        return
+    with open(PROVIDERS_JSON, "w", encoding="utf-8") as f:
+        json.dump({"fetched": datetime.date.today().isoformat(), "logos": dict(sorted(logos.items()))}, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"Service logos: {len(logos)} saved")
+
+
+def patch_release():
+    """Movies' release dates (and US theater date) for details saved before they were kept: a few hundred a day,
+    your logged movies first."""
+    if not TMDB_KEY:
+        return
+    left = RELEASE_PATCH_PER_RUN
+    for path, fmt in ((DETAILS_JSON, {"indent": 0}), (EXTRA_JSON, {"separators": (",", ":")}), (SEEN_DETAILS_JSON, {"separators": (",", ":")})):
+        store = load_json(path) or {}
+        todo = [k for k, v in store.items() if not v.get("rel_v") and re.fullmatch(r"movie/\d+", str(v.get("tmdb") or ""))][:left]
+        done = 0
+        for k in todo:
+            tid = store[k]["tmdb"].split("/")[1]
+            try:
+                d = tmdb(f"/movie/{tid}", append_to_response="release_dates")
+            except Exception as ex:
+                print(f"Release dates: {k}: {ex}")
+                continue
+            if d is None:
+                continue
+            movie_dates(store[k], d)
+            done += 1
+            time.sleep(0.03)
+        left -= len(todo)
+        if done:
+            dump_details(path, store, **fmt)
+            print(f"Release dates: {done} filled in {os.path.basename(path)}.")
         if left <= 0:
             break
 
@@ -2408,6 +2825,8 @@ def fetch_details(kind, imdb_id="", tmdb_id="", basics=False):
                     "rated": us_certification(kind, d),
                 })
                 lang_country(out, kind, d)
+                if kind == "movie":
+                    movie_dates(out, d)
                 orig = (d.get("original_title") or d.get("original_name") or "").strip()
                 if orig and orig != (d.get("title") or d.get("name") or "").strip():
                     out["original"] = orig
@@ -2737,9 +3156,7 @@ def details_extra():
         added += 1
         time.sleep(0.03)
     store = {k: store[k] for k in sorted(store) if k in wanted}
-    with open(EXTRA_JSON, "w", encoding="utf-8") as f:
-        json.dump(store, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-        f.write("\n")
+    dump_details(EXTRA_JSON, store, separators=(",", ":"))
     # Posters for the Watched on Jellyfin queue in a small file, so the page doesn't need all of the above for them.
     pp = {}
     for x in plays:
@@ -2844,7 +3261,7 @@ def new_arrivals(force=False):
             continue
         picks.append((c.get("popularity") or 0, tid, svcs))
     picks.sort(reverse=True)
-    rows = []
+    rows, gen = [], {}
     for pop, tid, svcs in picks[:ARRIVAL_MAX]:
         kind, cid = tid.split(":")
         c = cands[tid]
@@ -2858,9 +3275,11 @@ def new_arrivals(force=False):
                      info.get("poster") or (f"https://image.tmdb.org/t/p/w342{c['poster_path']}" if c.get("poster_path") else ""),
                      "; ".join(on), "; ".join(sorted(set(svcs))), info.get("link", ""), info.get("runtime", ""),
                      f"{c.get('vote_average') or 0:.1f}", str(c.get("vote_count") or 0), f"{pop:.1f}", week, ""])
+        gen[tid] = info.get("genres") or []
     # Jellyfin arrivals (from the Mac's weekly upload) are kept; streaming ones are replaced each week.
     rows += [r for r in old if r[7] == "Jellyfin"]
     write_csv(ARRIVALS_CSV, ARRIVALS_HEADER, rows)
+    save_genres(gen)
     print(f"New this week: {len(rows)} titles on your services.")
 
 
@@ -3030,25 +3449,61 @@ def theaters(only_missing=False):
 
 
 # ---------- Leaving soon / arriving soon ----------
-# Services don't tell TMDB when titles leave, so this uses the Streaming Availability API (free key on RapidAPI,
-# 100 requests a day; this uses ~10–30 a day). Saved to data/leaving.json: what's leaving your services in the next
+# Services don't tell TMDB when titles leave, so this uses the Streaming Availability API (free BASIC key on RapidAPI:
+# 1,000 requests a month, hard limit; a full check is ~75 requests, every 5 days ≈ 450 a month). Saved to data/leaving.json: what's leaving your services in the next
 # LEAVING_DAYS days, plus what's arriving (used by the To Watch calendar). Without the key it does nothing.
 LEAVING_JSON = os.path.join(DATA, "leaving.json")
 SA_KEY = os.environ.get("STREAMING_AVAILABILITY_KEY", "").strip()
 SA_HOST = "streaming-availability.p.rapidapi.com"
 LEAVING_DAYS = 30          # the API allows at most 31 days ahead
 LEAVING_MAX_PAGES = 8       # per service and change type (25 titles a page)
-SA_BUDGET = 40              # requests per check
-LEAVING_EVERY_DAYS = 3      # check every 3 days (dates are known 30 days ahead), not on every run
-SA_MONTH_CAP = 400          # stop for the month after this many requests, to stay inside the free plan
+SA_BUDGET = 80              # requests per check (a full check of your services is ~75)
+LEAVING_EVERY_DAYS = 5      # check every 5 days (dates are known 30 days ahead), not on every run
+SA_MONTH_CAP = 900          # safety cap per calendar month; the plan itself allows 1,000 (it resets on your subscription date)
+SA_BLOCK_DAYS = 3           # when the API says the quota is used up, wait this long before trying again
+SA_STALE_DAYS = 7           # mention it in the health check once Leaving soon is older than this
+SA_SEED_USAGE = {"2026-12": 1000}   # December's quota was used up before the counter existed; don't try again before it resets
+
+
+class SaQuota(Exception):
+    """The API refused because the plan's quota (or rate limit) is used up."""
 SA_OPTION_TYPES = {"subscription", "free"}
 
 
 def sa(path, **params):
     url = f"https://{SA_HOST}{path}?" + urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
     req = urllib.request.Request(url, headers={"X-RapidAPI-Key": SA_KEY, "X-RapidAPI-Host": SA_HOST, "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise SaQuota("HTTP 429: quota or rate limit used up") from e
+        if e.code == 403:
+            try:
+                body = e.read().decode("utf-8", "replace")
+            except Exception:
+                body = ""
+            if re.search(r"quota|exceeded|limit|upgrade", body, re.I):
+                raise SaQuota(f"HTTP 403: {body[:160]}") from e
+            raise urllib.error.HTTPError(e.url, e.code, body[:200] or e.reason, e.headers, None) from e
+        raise
+
+
+def sa_save_state(prev, **changes):
+    """Write leaving.json's bookkeeping (usage, blocked-until) without touching the titles."""
+    prev.update(changes)
+    with open(LEAVING_JSON, "w", encoding="utf-8") as f:
+        json.dump(prev, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+
+
+def sa_usage(prev):
+    """This calendar month's request count, starting from the seed for months before the counter existed."""
+    usage = dict(SA_SEED_USAGE)
+    for k, v in (prev.get("usage") or {}).items():
+        usage[k] = max(int(v or 0), usage.get(k, 0))
+    return usage
 
 
 def sa_catalogs(mine):
@@ -3092,23 +3547,41 @@ def leaving():
     # Keep the API usage low: every few days, and never past the monthly cap (each request is counted in leaving.json).
     prev = load_json(LEAVING_JSON) or {}
     month = today().strftime("%Y-%m")
-    month_used = (prev.get("usage") or {}).get(month, 0)
+    usage = sa_usage(prev)
+    month_used = usage.get(month, 0)
     try:
         age = (today() - datetime.date.fromisoformat(prev.get("checked", ""))).days
     except ValueError:
         age = 999
+    blocked = prev.get("blocked_until", "")
+    if blocked and blocked > today().isoformat() and "--force" not in sys.argv:
+        print(f"Leaving soon: the API said the quota is used up; trying again on {blocked}. (Last checked {prev.get('checked') or 'never'}.)")
+        return
     if "--force" not in sys.argv and age < LEAVING_EVERY_DAYS:
         split_leaving_posters(prev)
         print(f"Leaving soon: checked {age} day(s) ago; next check in {LEAVING_EVERY_DAYS - age} day(s). ({month_used} API requests this month.)")
         return
     if month_used + SA_BUDGET > SA_MONTH_CAP:
-        print(f"Leaving soon: {month_used} API requests used this month (cap {SA_MONTH_CAP}); waiting for next month.")
+        print(f"Leaving soon: {month_used} API requests used this month (cap {SA_MONTH_CAP}); waiting for next month. (Last checked {prev.get('checked') or 'never'}.)")
         return
+    keep_usage = {k: v for k, v in usage.items() if k >= (today() - datetime.timedelta(days=62)).strftime("%Y-%m")}
+
+    def quota_hit(e, used):
+        keep_usage[month] = month_used + used        # the plan resets on the subscription date, not the 1st: just retry in a few days
+        until = (today() + datetime.timedelta(days=SA_BLOCK_DAYS)).isoformat()
+        sa_save_state(prev, usage=keep_usage, blocked_until=until)
+        print(f"Leaving soon: the Streaming Availability API says the quota is used up ({e}). Stopped; trying again on {until}. "
+              f"(Last checked {prev.get('checked') or 'never'}.)")
     settings = load_settings()
     mine = {norm(x) for x in settings.get("services", [])}
     try:
         cats = sa_catalogs(mine)
+    except SaQuota as e:
+        quota_hit(e, 1)
+        return
     except Exception as e:
+        keep_usage[month] = month_used + 1
+        sa_save_state(prev, usage=keep_usage)
         sys.exit(f"Streaming Availability API didn't answer: {e}")
     if not cats:
         print("None of your services are covered by the Streaming Availability API.")
@@ -3117,10 +3590,14 @@ def leaving():
     start, end = int(now.timestamp()), int((now + datetime.timedelta(days=LEAVING_DAYS)).timestamp())
     # One service at a time: the API refuses the whole request if any service in it doesn't support the change type
     # (dates aren't tracked for every service), so asking for them together could return nothing at all.
-    out, used, notes = {"leaving": [], "arriving": []}, 1, []
+    out, used, notes, stop = {"leaving": [], "arriving": []}, 1, [], None
     for change, bucket in (("expiring", "leaving"), ("upcoming", "arriving")):
+        if stop:
+            break
         seen = set()
         for cat, svc_name in cats.items():
+            if stop:
+                break
             cursor = ""
             for _ in range(LEAVING_MAX_PAGES):
                 if used >= SA_BUDGET:
@@ -3130,6 +3607,10 @@ def leaving():
                     res = sa("/changes", country=WATCH_REGION.lower(), change_type=change, item_type="show",
                              catalogs=cat, **{"from": start}, to=end, order_direction="asc",
                              include_unknown_dates="false", cursor=cursor)
+                except SaQuota as e:
+                    used += 1
+                    stop = e
+                    break
                 except urllib.error.HTTPError as e:
                     used += 1
                     msg = ""
@@ -3169,6 +3650,10 @@ def leaving():
                 cursor = res["nextCursor"]
                 time.sleep(0.3)
             time.sleep(0.2)
+    if stop:
+        # A half-finished check would make Leaving soon look emptier than it is: keep the last full list.
+        quota_hit(stop, used)
+        return
     for b in out.values():
         b.sort(key=lambda x: (x["date"], x["title"].casefold()))
     # The services' poster links are long signed URLs: they go in their own file, which the page loads after it's up.
@@ -3177,9 +3662,8 @@ def leaving():
         json.dump({"checked": today().isoformat(), "posters": posters}, f, ensure_ascii=False, separators=(",", ":"))
         f.write("\n")
     with open(LEAVING_JSON, "w", encoding="utf-8") as f:
-        usage = {k: v for k, v in (prev.get("usage") or {}).items() if k >= (today() - datetime.timedelta(days=62)).strftime("%Y-%m")}
-        usage[month] = month_used + used
-        json.dump({"checked": today().isoformat(), "days": LEAVING_DAYS, "services": sorted(set(cats.values())), "requests": used, "usage": usage,
+        keep_usage[month] = month_used + used
+        json.dump({"checked": today().isoformat(), "days": LEAVING_DAYS, "services": sorted(set(cats.values())), "requests": used, "usage": keep_usage,
                    "notes": list(dict.fromkeys(notes)), **out},
                   f, indent=1, ensure_ascii=False)
         f.write("\n")
@@ -4164,6 +4648,11 @@ if __name__ == "__main__":
         seen_streaming()
         details_seen()
         patch_lang()
+        where_to_watch()
+        coming_crew()
+        patch_release()
+        provider_logos()
+        episode_ratings()
     elif "--details-extra" in sys.argv:
         details_extra()
     elif "--leaving" in sys.argv:
